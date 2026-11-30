@@ -14,6 +14,7 @@ import {
   MAX_RETRIES,
 } from '@/lib/postcards/failure'
 import { loadSuppressionKeys, isSuppressed } from '@/lib/leads/suppression'
+import { findOvercharge, overchargeAlert } from '@/lib/postcards/allowance-check'
 import { getPrintBalancePence, lowBalancePence } from '@/lib/postcards/stannp-account'
 import { shouldAlert, markAlerted, clearAlert } from '@/lib/ops/state'
 import {
@@ -259,6 +260,8 @@ export async function POST(request: Request) {
   const needsReview: { jobId: string; detail: string }[] = []
   // Failed cards whose lead or allowance couldn't be handed back.
   const tidyProblems: string[] = []
+  // Customers who lost a FREE card this run (see lib/postcards/allowance-check).
+  const lostFreeCard = new Set<string>()
   let deferred = 0
 
   for (const job of due ?? []) {
@@ -508,10 +511,24 @@ export async function POST(request: Request) {
         p_amount: 1,
       })
       if (decErr) tidyProblems.push(`${jobId}: hand back 1 card of allowance to user ${job.user_id}: ${decErr.message}`)
+      if (job.was_included_in_subscription === true) lostFreeCard.add(job.user_id as string)
 
       failed++
       reasons.push(`${jobId}: failed (${outcome.category}) ${msg}`)
       failedCards.push({ ...common, message: customerMessage })
+    }
+  }
+
+  // A failed free card doesn't turn an already-paid card free. Not refunded
+  // automatically (Benjy's call, 30 Nov 2026); the admin is told instead.
+  for (const userId of lostFreeCard) {
+    try {
+      const o = await findOvercharge(supabase, userId)
+      if (!o) continue
+      const { subject, html } = overchargeAlert(userId, o, 'A free card failed to print')
+      await sendAdminAlert(subject, html)
+    } catch (err) {
+      console.error(`Release cron: allowance check failed for ${userId}:`, err)
     }
   }
 

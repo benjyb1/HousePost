@@ -6,6 +6,7 @@ import { sendAdminAlert } from '@/lib/email/resend'
 import { createNotification } from '@/lib/notifications'
 import { POSTCARD_OVERAGE_PENCE } from '@/types/profile'
 import { cancelRefundKey } from '@/lib/postcards/refund-key'
+import { findOvercharge, overchargeAlert } from '@/lib/postcards/allowance-check'
 
 /**
  * POST /api/postcards/cancel — cancel a held order inside its cool-off window
@@ -185,6 +186,22 @@ export async function POST(request: Request) {
         )
       } catch (alertErr) {
         console.error(`Cancel ${orderId}: alert failed:`, alertErr)
+      }
+    })
+  }
+
+  // A cancelled FREE card doesn't turn an already-paid card free, so the
+  // customer may now have paid for one that should have been included. Not
+  // refunded automatically (Benjy's call, 30 Nov 2026); the admin is told.
+  if (cancelledRows.some((r) => r.was_included_in_subscription === true)) {
+    after(async () => {
+      try {
+        const o = await findOvercharge(adminSupabase, user.id)
+        if (!o) return
+        const { subject, html } = overchargeAlert(user.id, o, `A free card was cancelled (order ${orderId})`)
+        await sendAdminAlert(subject, html)
+      } catch (err) {
+        console.error(`Cancel ${orderId}: allowance check failed:`, err)
       }
     })
   }
