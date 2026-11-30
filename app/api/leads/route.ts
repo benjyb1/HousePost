@@ -14,22 +14,30 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
   const archived = searchParams.get('archived') === 'true'
 
-  let query = supabase
-    .from('leads')
-    .select('*')
-    .eq('user_id', user.id)
-
-  if (archived) {
-    query = query.not('archived_at', 'is', null)
-      .order('archived_at', { ascending: false })
-  } else {
-    query = query.is('archived_at', null)
-      .order('lead_month', { ascending: false })
-      .order('distance_miles', { ascending: true })
+  // The database hands back at most 1,000 rows per request, so read in pages
+  // (with id as a tie-break, so no row is skipped or repeated between pages).
+  const PAGE = 1000
+  const MAX_PAGES = 20
+  const page = (from: number) => {
+    let q = supabase.from('leads').select('*').eq('user_id', user.id)
+    q = archived
+      ? q.not('archived_at', 'is', null).order('archived_at', { ascending: false })
+      : q.is('archived_at', null).order('lead_month', { ascending: false }).order('distance_miles', { ascending: true })
+    return q.order('id').range(from, from + PAGE - 1)
+  }
+  const readAll = async () => {
+    const all: Record<string, unknown>[] = []
+    for (let i = 0; i < MAX_PAGES; i++) {
+      const { data, error } = await page(i * PAGE)
+      if (error) return { data: null, error }
+      all.push(...(data ?? []))
+      if ((data ?? []).length < PAGE) break
+    }
+    return { data: all, error: null }
   }
 
   const [{ data, error }, { data: profile, error: profileError }] = await Promise.all([
-    query,
+    readAll(),
     supabase
       .from('profiles')
       .select('subscription_status, search_radius_miles, min_price, max_price, property_types')

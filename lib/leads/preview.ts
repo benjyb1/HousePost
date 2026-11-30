@@ -74,3 +74,40 @@ export function pickPreviewIds(rows: PreviewRow[], prefs: PreviewPrefs, limit = 
   }
   return open
 }
+
+/** The open homes as first chosen for a month (kept in ops_state). */
+export type FrozenPreview = { month: string; ids: string[] }
+
+export function parseFrozenPreview(value: unknown): FrozenPreview | null {
+  const v = value as Partial<FrozenPreview> | null | undefined
+  if (!v || typeof v.month !== 'string' || !Array.isArray(v.ids)) return null
+  return { month: v.month, ids: v.ids.filter((id): id is string => typeof id === 'string') }
+}
+
+/**
+ * The open set, fixed for the newest month once it has been chosen. Without
+ * this the five would be picked afresh on every load, so changing the saved
+ * filters, or deleting the open homes, would open five more each time and walk
+ * through the whole list. A new month of homes picks a new five.
+ *
+ * Returns the open ids and, when they were chosen just now, what to save.
+ */
+export function resolvePreview(
+  rows: PreviewRow[],
+  prefs: PreviewPrefs,
+  frozen: FrozenPreview | null,
+  limit = PREVIEW_LIMIT
+): { open: Set<string>; save: FrozenPreview | null } {
+  let newest: string | null = null
+  for (const r of rows) {
+    if (!r.custom && (newest === null || r.month > newest)) newest = r.month
+  }
+  const custom = rows.filter((r) => r.custom).map((r) => r.id)
+  if (newest === null) return { open: new Set(custom), save: null }
+  if (frozen && frozen.month >= newest) {
+    return { open: new Set([...frozen.ids, ...custom]), save: null }
+  }
+  const open = pickPreviewIds(rows, prefs, limit)
+  const customSet = new Set(custom)
+  return { open, save: { month: newest, ids: [...open].filter((id) => !customSet.has(id)) } }
+}
