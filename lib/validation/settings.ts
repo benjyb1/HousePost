@@ -24,8 +24,14 @@ export function isOwnDesignUrl(value: string, userId: string, supabaseUrl: strin
   } catch {
     return false
   }
-  // No climbing out of the folder, however it's spelt.
-  const path = decodeURIComponent(url.pathname)
+  // No climbing out of the folder, however it's spelt. A broken %-escape
+  // makes decodeURIComponent throw; that's a bad link, not a server error.
+  let path: string
+  try {
+    path = decodeURIComponent(url.pathname)
+  } catch {
+    return false
+  }
   if (path.includes('..') || path.includes('\\') || path.includes('//')) return false
   return url.href.startsWith(prefix)
 }

@@ -11,6 +11,7 @@ import {
   type StatusChange,
 } from '@/lib/postcards/customer-notify'
 import { verifyCronRequest } from '@/lib/cron/auth'
+import { sendAdminAlert } from '@/lib/email/resend'
 
 export const maxDuration = 60
 
@@ -32,6 +33,10 @@ const POLL_WINDOW_DAYS = 45
 // whose status hasn't moved is never written to.
 const CURSOR_KEY = 'poll-postcard-status:cursor'
 type Cursor = { createdAt: string; id: string }
+
+// The printer stopped a card it had accepted. The customer was charged and the
+// card won't arrive, and nothing else acts on these, so a person must look.
+const STOPPED_BY_PRINTER = new Set(['cancelled', 'failed', 'error'])
 
 export async function POST(request: Request) {
   if (!verifyCronRequest(request)) {
@@ -105,6 +110,7 @@ export async function POST(request: Request) {
   let updated = 0
   let failed = 0
   const changes: StatusChange[] = []
+  const stopped: string[] = []
 
   for (const job of pending) {
     const itemId = job.postgrid_letter_id as string | null
@@ -150,6 +156,9 @@ export async function POST(request: Request) {
       }
       if (!moved || moved.length === 0) continue // another run got there first
       updated++
+      if (STOPPED_BY_PRINTER.has(next)) {
+        stopped.push(`${job.id} (user ${job.user_id}, printer order ${itemId}): now ${next}`)
+      }
       if (isNotifiableStatus(next)) {
         changes.push({ userId: job.user_id as string, status: next })
       }
@@ -158,6 +167,22 @@ export async function POST(request: Request) {
       failed++
       const msg = err instanceof Error ? err.message : String(err)
       console.error(`poll-postcard-status: job ${job.id} status check failed:`, msg)
+    }
+  }
+
+  // Only the run whose write moved the status lands here, so each card is
+  // reported once.
+  if (stopped.length > 0) {
+    console.error('poll-postcard-status: cards stopped by the printer:', stopped)
+    try {
+      await sendAdminAlert(
+        `[Housepost] ${stopped.length} postcard(s) stopped by the printer after dispatch`,
+        `<p>The print account now shows these cards as cancelled or failed. Each was charged as sent
+          and won't arrive. Check the order in the print account, then refund or resend.</p>
+         <pre>${stopped.join('\n').replace(/&/g, '&amp;').replace(/</g, '&lt;')}</pre>`
+      )
+    } catch (err) {
+      console.error('poll-postcard-status: stopped-card alert failed:', err)
     }
   }
 

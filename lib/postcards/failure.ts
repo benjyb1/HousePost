@@ -14,6 +14,7 @@ export type FailureCategory =
   | 'printer' // the print supplier is down, slow, or refused us (not this card)
   | 'address' // this recipient address cannot be posted to
   | 'design' // the artwork could not be fetched or printed
+  | 'opted_out' // the household asked not to get post after the card was ordered
   | 'unknown'
 
 export interface ClassifiedFailure {
@@ -29,8 +30,21 @@ export interface ClassifiedFailure {
 const OUR_SIDE_DELAYED =
   'There is a temporary problem on our side with printing. Your postcard is queued and will be sent automatically once it clears. You have not been charged anything extra.'
 
+/**
+ * Every failed message carries this exact sentence, so it can be swapped for
+ * REFUND_BY_HAND when the automatic refund doesn't go through. The customer
+ * must never be told they were refunded when they weren't.
+ */
+export const REFUNDED_SENTENCE = 'Any charge for it has been refunded.'
+const REFUND_BY_HAND = 'The automatic refund didn’t go through, so our team is refunding you by hand.'
+
+/** The failed message to show when the refund for the card failed. */
+export function refundFailedMessage(failedMessage: string): string {
+  return failedMessage.replace(REFUNDED_SENTENCE, REFUND_BY_HAND)
+}
+
 const OUR_SIDE_FAILED =
-  'We could not print this postcard after several attempts, so it has not been sent. Any charge for it has been refunded and the lead is back in your list, so you can send it again later.'
+  `We could not print this postcard after several attempts, so it has not been sent. ${REFUNDED_SENTENCE} The lead is back in your list, so you can send it again later.`
 
 const MESSAGES: Record<FailureCategory, Pick<ClassifiedFailure, 'retryable' | 'delayedMessage' | 'failedMessage'>> = {
   print_credit: {
@@ -52,14 +66,25 @@ const MESSAGES: Record<FailureCategory, Pick<ClassifiedFailure, 'retryable' | 'd
     retryable: false,
     delayedMessage: OUR_SIDE_DELAYED,
     failedMessage:
-      'The address on this postcard could not be used for posting, so it has not been sent. Any charge for it has been refunded. Check the address, then send again.',
+      `The address on this postcard could not be used for posting, so it has not been sent. ${REFUNDED_SENTENCE} Check the address, then send again.`,
   },
   design: {
     retryable: false,
     delayedMessage: OUR_SIDE_DELAYED,
     failedMessage:
-      'Your postcard design could not be printed, so this card has not been sent. Any charge for it has been refunded. Open Postcard Design, check both sides, then send again.',
+      `Your postcard design could not be printed, so this card has not been sent. ${REFUNDED_SENTENCE} Open Postcard Design, check both sides, then send again.`,
   },
+  opted_out: {
+    retryable: false,
+    delayedMessage: OUR_SIDE_DELAYED,
+    failedMessage:
+      `The household at this address asked not to get post from us after you ordered this card, so it has not been sent. ${REFUNDED_SENTENCE}`,
+  },
+}
+
+/** The outcome for a card whose address went on the do-not-contact list during its cool-off. */
+export function optedOutFailure(): ClassifiedFailure {
+  return { category: 'opted_out', ...MESSAGES.opted_out }
 }
 
 /**
@@ -135,6 +160,8 @@ export function describeCategory(category: string | null | undefined): string {
       return 'Address rejected'
     case 'design':
       return 'Design could not be printed'
+    case 'opted_out':
+      return 'Household opted out'
     default:
       return 'Unknown'
   }

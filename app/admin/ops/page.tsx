@@ -192,7 +192,7 @@ export default async function OpsPage() {
                       <td className="px-4 py-2">{describeCategory(r.failure_category)}</td>
                       <td className="px-4 py-2 text-xs text-slate-500">{when(r.failed_at ?? r.last_error_at)}</td>
                       <td className="px-4 py-2 text-xs">
-                        {r.was_included_in_subscription ? 'Included' : `£${(r.charge_amount_pence / 100).toFixed(2)}${r.postgrid_status === 'refund_failed' ? ' (refund FAILED)' : ' (refunded)'}`}
+                        {r.was_included_in_subscription ? 'Included' : `£${(r.charge_amount_pence / 100).toFixed(2)}${r.postgrid_status === 'refund_failed' ? ' (refund FAILED)' : r.postgrid_status === 'refund_pending' ? ' (refund not confirmed)' : ' (refunded)'}`}
                       </td>
                       <td className="px-4 py-2"><code className="text-xs text-slate-600">{r.last_error ?? '–'}</code></td>
                     </tr>
