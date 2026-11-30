@@ -19,6 +19,7 @@ describe('isOwnDesignUrl', () => {
     `https://evil.example/storage/v1/object/public/postcard-designs/${uid}/x.png`,
     `${supabaseUrl}.evil.example/storage/v1/object/public/postcard-designs/${uid}/x.png`,
     'javascript:alert(1)',
+    `${supabaseUrl}/storage/v1/object/public/postcard-designs/${uid}/bad%E0%A4%A.png`,
   ])('refuses %s', (url) => {
     expect(isOwnDesignUrl(url, uid, supabaseUrl)).toBe(false)
   })

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { pickPreviewIds, type PreviewPrefs, type PreviewRow } from './preview'
+import { parseFrozenPreview, resolvePreview, type PreviewPrefs, type PreviewRow } from './preview'
 
 export function prefsFromProfile(profile: {
   search_radius_miles?: unknown
@@ -15,10 +15,15 @@ export function prefsFromProfile(profile: {
   }
 }
 
+/** Where each user's open five for the month are kept (see resolvePreview). */
+const frozenKey = (userId: string) => `preview-open:${userId}`
+
 /**
- * The ids of the homes a non-subscriber may see in full (see pickPreviewIds).
- * Reads unsent homes, archived ones included, newest first. The open five
- * always come from the top of that order, so two pages are plenty.
+ * The ids of the homes a non-subscriber may see in full (see pickPreviewIds
+ * and resolvePreview). Reads unsent homes, archived ones included, newest
+ * first. The open five always come from the top of that order, so two pages
+ * are plenty. Throws if the homes or the saved five can't be read, so callers
+ * fail closed.
  */
 export async function loadPreviewIds(admin: SupabaseClient, userId: string, prefs: PreviewPrefs): Promise<Set<string>> {
   const PAGE = 1000
@@ -33,7 +38,11 @@ export async function loadPreviewIds(admin: SupabaseClient, userId: string, pref
       .order('id')
       .range(from, from + PAGE - 1)
 
-  const results = await Promise.all([page(0), page(PAGE)])
+  const [results, frozenRead] = await Promise.all([
+    Promise.all([page(0), page(PAGE)]),
+    admin.from('ops_state').select('value').eq('key', frozenKey(userId)).maybeSingle(),
+  ])
+  if (frozenRead.error) throw new Error(`Could not read the saved preview homes: ${frozenRead.error.message}`)
   const rows: PreviewRow[] = []
   for (const { data, error } of results) {
     if (error) throw new Error(`Could not read homes for the preview: ${error.message}`)
@@ -50,5 +59,14 @@ export async function loadPreviewIds(admin: SupabaseClient, userId: string, pref
       })
     }
   }
-  return pickPreviewIds(rows, prefs)
+  const { open, save } = resolvePreview(rows, prefs, parseFrozenPreview(frozenRead.data?.value))
+  if (save) {
+    const { error } = await admin
+      .from('ops_state')
+      .upsert({ key: frozenKey(userId), value: save, updated_at: new Date().toISOString() }, { onConflict: 'key' })
+    // Still show this five; the next load picks the same ones unless the
+    // filters change before a save works.
+    if (error) console.error(`Could not save the preview homes for ${userId}:`, error.message)
+  }
+  return open
 }

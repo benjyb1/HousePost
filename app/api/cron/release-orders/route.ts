@@ -8,9 +8,13 @@ import {
   classifyDispatchError,
   describeCategory,
   isUnconfirmedDispatch,
+  optedOutFailure,
+  refundFailedMessage,
   retryDelayMinutes,
   MAX_RETRIES,
 } from '@/lib/postcards/failure'
+import { loadSuppressionKeys, isSuppressed } from '@/lib/leads/suppression'
+import { findOvercharge, overchargeAlert } from '@/lib/postcards/allowance-check'
 import { getPrintBalancePence, lowBalancePence } from '@/lib/postcards/stannp-account'
 import { shouldAlert, markAlerted, clearAlert } from '@/lib/ops/state'
 import {
@@ -45,6 +49,15 @@ const STUCK_DISPATCHING_MINUTES = 10
 // state. They carry no release_at so the cron never posts them, and nothing else
 // sweeps them, so their leads stay claimed. Alert so an operator reconciles.
 const STUCK_PENDING_MINUTES = 20
+
+// A failed or cancelled paid card is marked refund_pending just before its
+// refund is attempted and cleared straight after. One still marked after this
+// long was cut off mid-refund (the function timed out or crashed), so the
+// refund, the lead and the allowance all need checking by hand.
+const STUCK_REFUND_MINUTES = 10
+
+/** Thrown before printing when the address opted out during the cool-off. */
+class OptedOutError extends Error {}
 
 // How often the admin hears about an ongoing supplier-side problem. Hard
 // failures (address/design) and the first sight of a new problem always email.
@@ -157,6 +170,37 @@ export async function POST(request: Request) {
     }
   }
 
+  // Refunds cut off part-way (see STUCK_REFUND_MINUTES). Alert only: the
+  // refund may or may not have reached Stripe, so a person checks first.
+  const refundCutoffIso = new Date(Date.now() - STUCK_REFUND_MINUTES * 60_000).toISOString()
+  const { data: stuckRefunds } = await supabase
+    .from('postcard_jobs')
+    .select('id, user_id, status, stripe_payment_intent_id, charge_amount_pence')
+    .eq('postgrid_status', 'refund_pending')
+    .lt('updated_at', refundCutoffIso)
+    .limit(MAX_ORDERS_PER_RUN)
+  if (stuckRefunds && stuckRefunds.length > 0) {
+    const lines = stuckRefunds.map(
+      (r) => `${r.id} (${r.status}, user ${r.user_id}, PaymentIntent ${r.stripe_payment_intent_id ?? 'none'}, ${r.charge_amount_pence ?? '?'}p)`
+    )
+    console.error(`Release cron: ${stuckRefunds.length} refund(s) cut off part-way:`, lines.join('; '))
+    if (await shouldAlert(supabase, 'stuck-refund', DELAYED_ALERT_MINUTES)) {
+      try {
+        await sendAdminAlert(
+          `[Housepost] ${stuckRefunds.length} refund(s) may not have gone through – needs review`,
+          `<p>These cards were failed or cancelled and their refund was started, but the run stopped
+            before it finished. For each one, check the PaymentIntent in Stripe and refund the card if it
+            wasn't. Then check the home is back in the customer's list and their card count was handed back.
+            Finally set <code>postgrid_status</code> to null (refunded) or <code>refund_failed</code>.</p>
+           <pre>${escapeHtml(lines.join('\n'))}</pre>`
+        )
+        await markAlerted(supabase, 'stuck-refund')
+      } catch (alertErr) {
+        console.error('Release cron: failed to send stuck-refund alert:', alertErr)
+      }
+    }
+  }
+
   // Due held orders, oldest first. The `postgrid_letter_id IS NULL` guard is a
   // belt-and-braces stop against ever re-sending: a row that has already been
   // dispatched carries a letter id, so even if its status somehow flapped back to
@@ -175,6 +219,33 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: dueErr.message }, { status: 500 })
   }
 
+  // Screen again at release: a household can opt out during the cool-off or
+  // while a card is delayed. Fails closed: if the list can't be read, nothing
+  // prints this run and the cards wait for the next one.
+  let suppressionKeys = new Set<string>()
+  if ((due ?? []).length > 0) {
+    try {
+      suppressionKeys = await loadSuppressionKeys(supabase)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      console.error('Release cron: could not read the opt-out list, printing nothing this run:', msg)
+      if (await shouldAlert(supabase, 'suppression-read', DELAYED_ALERT_MINUTES)) {
+        try {
+          await sendAdminAlert(
+            '[Housepost] Postcards are waiting: the opt-out list could not be read',
+            `<p>The release run couldn't read the do-not-contact list, so it printed nothing rather than risk
+              posting to someone who opted out. Cards stay queued and go out once the list can be read.</p>
+             <pre>${escapeHtml(msg)}</pre>`
+          )
+          await markAlerted(supabase, 'suppression-read')
+        } catch (alertErr) {
+          console.error('Release cron: failed to send suppression-read alert:', alertErr)
+        }
+      }
+      return NextResponse.json({ error: 'Opt-out list unavailable; nothing released' }, { status: 503 })
+    }
+  }
+
   let dispatched = 0
   let failed = 0
   let delayed = 0
@@ -187,6 +258,10 @@ export async function POST(request: Request) {
   // and cards that printed but whose 'dispatched' write failed. Both stay in
   // 'dispatching' (never retried) and go to the admin straight away.
   const needsReview: { jobId: string; detail: string }[] = []
+  // Failed cards whose lead or allowance couldn't be handed back.
+  const tidyProblems: string[] = []
+  // Customers who lost a FREE card this run (see lib/postcards/allowance-check).
+  const lostFreeCard = new Set<string>()
   let deferred = 0
 
   for (const job of due ?? []) {
@@ -205,6 +280,10 @@ export async function POST(request: Request) {
       .update({ status: 'dispatching', dispatching_at: new Date().toISOString() })
       .eq('id', jobId)
       .eq('status', 'held')
+      // Still due: an overlapping run may have just put this card back with a
+      // later retry time, and it must wait for that.
+      .lte('release_at', nowIso)
+      .is('postgrid_letter_id', null)
       .select('id')
     if (claimErr) {
       failed++
@@ -225,6 +304,10 @@ export async function POST(request: Request) {
       const backUrl = job.held_design_back_url as string | null
       if (!frontUrl || !backUrl) {
         throw new Error('Postcard design snapshot is missing for this order')
+      }
+
+      if (isSuppressed(suppressionKeys, job.recipient_address_line as string, job.recipient_postcode as string)) {
+        throw new OptedOutError('Address is on the do-not-contact list (opted out after the order)')
       }
 
       const recipient = buildRecipient(
@@ -297,7 +380,7 @@ export async function POST(request: Request) {
       const msg = err instanceof Error ? err.message : String(err)
       console.error(`Release dispatch failed for job ${jobId}:`, msg)
 
-      const outcome = classifyDispatchError(msg)
+      const outcome = err instanceof OptedOutError ? optedOutFailure() : classifyDispatchError(msg)
       const previousRetries = (job.retry_count as number | null) ?? 0
       const common: AffectedCard = {
         userId: job.user_id as string,
@@ -339,6 +422,10 @@ export async function POST(request: Request) {
       }
 
       // ── This card cannot go: fail it and make the customer whole ─────────
+      const paymentIntentId = job.stripe_payment_intent_id as string | null
+      const chargePence = (job.charge_amount_pence as number | null) ?? 0
+      const wasPaid = job.was_included_in_subscription === false
+      const owesRefund = wasPaid && !!paymentIntentId && chargePence > 0
       const { error: failErr } = await supabase
         .from('postcard_jobs')
         .update({
@@ -348,6 +435,9 @@ export async function POST(request: Request) {
           failure_reason: outcome.failedMessage,
           last_error: msg,
           last_error_at: new Date().toISOString(),
+          // Cleared once the refund lands. If the run dies first, the stuck
+          // check above finds it (see STUCK_REFUND_MINUTES).
+          ...(owesRefund ? { postgrid_status: 'refund_pending' } : {}),
         })
         .eq('id', jobId)
       if (failErr) {
@@ -363,10 +453,8 @@ export async function POST(request: Request) {
       // the lead so it returns to New leads. Without this a failed paid card
       // would be charged-but-never-sent, and the lead would sit under "Send
       // again" where it could be charged a second time.
-      const paymentIntentId = job.stripe_payment_intent_id as string | null
-      const chargePence = (job.charge_amount_pence as number | null) ?? 0
-      const wasPaid = job.was_included_in_subscription === false
-      if (wasPaid && paymentIntentId && chargePence > 0) {
+      let customerMessage = outcome.failedMessage
+      if (owesRefund && paymentIntentId) {
         try {
           await refundPostcardCharge({
             paymentIntentId,
@@ -376,16 +464,27 @@ export async function POST(request: Request) {
             // unaffected.
             idempotencyKey: `postcard-release-refund:${jobId}`,
           })
+          const { error: clearErr } = await supabase
+            .from('postcard_jobs')
+            .update({ postgrid_status: null })
+            .eq('id', jobId)
+            .eq('postgrid_status', 'refund_pending')
+          if (clearErr) console.error(`Release cron: refunded job ${jobId} but could not clear its marker:`, clearErr)
         } catch (refundErr) {
           const rmsg = refundErr instanceof Error ? refundErr.message : String(refundErr)
           console.error(`Release refund failed for job ${jobId}:`, rmsg)
-          await supabase.from('postcard_jobs').update({ postgrid_status: 'refund_failed' }).eq('id', jobId)
+          customerMessage = refundFailedMessage(outcome.failedMessage)
+          await supabase
+            .from('postcard_jobs')
+            .update({ postgrid_status: 'refund_failed', failure_reason: customerMessage })
+            .eq('id', jobId)
           try {
             await sendAdminAlert(
               `[Housepost] Postcard send failed AND refund failed – job ${jobId}`,
               `<p>Postcard job <strong>${jobId}</strong> failed to send and the automatic refund of
                 ${chargePence}p against PaymentIntent <strong>${paymentIntentId}</strong> also failed.
-                Please refund manually in Stripe.</p><pre>${escapeHtml(rmsg)}</pre>`
+                Check the PaymentIntent in Stripe first (a timed-out refund may still have gone
+                through), then refund by hand if it didn't.</p><pre>${escapeHtml(rmsg)}</pre>`
             )
           } catch (alertErr) {
             console.error(`Release cron: failed to alert on refund failure for job ${jobId}:`, alertErr)
@@ -398,22 +497,52 @@ export async function POST(request: Request) {
       // for a re-send, back to its previous finished job — rather than staying
       // attached to a failed order.
       if (job.lead_id) {
-        await supabase.rpc('relink_lead_after_unwind', {
+        const { error: relinkErr } = await supabase.rpc('relink_lead_after_unwind', {
           p_lead_id: job.lead_id as string,
           p_job_id: jobId,
         })
+        if (relinkErr) tidyProblems.push(`${jobId}: free lead ${job.lead_id}: ${relinkErr.message}`)
       }
 
       // Hand back the reserved allowance for this un-sent card (mirrors cancel),
       // so freeing the lead for re-send can't double-count usage.
-      await supabase.rpc('decrement_postcards_used', {
+      const { error: decErr } = await supabase.rpc('decrement_postcards_used', {
         p_user_id: job.user_id as string,
         p_amount: 1,
       })
+      if (decErr) tidyProblems.push(`${jobId}: hand back 1 card of allowance to user ${job.user_id}: ${decErr.message}`)
+      if (job.was_included_in_subscription === true) lostFreeCard.add(job.user_id as string)
 
       failed++
       reasons.push(`${jobId}: failed (${outcome.category}) ${msg}`)
-      failedCards.push({ ...common, message: outcome.failedMessage })
+      failedCards.push({ ...common, message: customerMessage })
+    }
+  }
+
+  // A failed free card doesn't turn an already-paid card free. Not refunded
+  // automatically (Benjy's call, 30 Nov 2026); the admin is told instead.
+  for (const userId of lostFreeCard) {
+    try {
+      const o = await findOvercharge(supabase, userId)
+      if (!o) continue
+      const { subject, html } = overchargeAlert(userId, o, 'A free card failed to print')
+      await sendAdminAlert(subject, html)
+    } catch (err) {
+      console.error(`Release cron: allowance check failed for ${userId}:`, err)
+    }
+  }
+
+  if (tidyProblems.length > 0) {
+    console.error('Release cron: unwind problems after failed cards:', tidyProblems)
+    try {
+      await sendAdminAlert(
+        `[Housepost] ${tidyProblems.length} failed card(s) left some tidying undone`,
+        `<p>These cards failed and were not printed, but freeing the home or handing back the card
+          count didn't save. The customer may be missing a home from their list or have a count one too high.</p>
+         <pre>${escapeHtml(tidyProblems.join('\n'))}</pre>`
+      )
+    } catch (alertErr) {
+      console.error('Release cron: failed to send tidy alert:', alertErr)
     }
   }
 

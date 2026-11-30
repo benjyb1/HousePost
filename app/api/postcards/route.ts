@@ -425,6 +425,26 @@ export async function POST(request: Request) {
     }
   }
 
+  // Hand the q reserved cards back to the period count. If that fails the
+  // customer's count stays q too high, which they'd never spot, so say so.
+  const handBackUsage = async () => {
+    const { error } = await adminSupabase.rpc('decrement_postcards_used', { p_user_id: user.id, p_amount: q })
+    if (!error) return
+    console.error(`Send: could not hand back ${q} card(s) of allowance for user ${user.id}:`, error)
+    after(async () => {
+      try {
+        await sendAdminAlert(
+          `[Housepost] A customer's card count is ${q} too high`,
+          `<p>An order for user <strong>${user.id}</strong> was turned down or unwound, but handing back its ${q}
+            reserved card(s) failed. Lower <code>postcards_used_this_period</code> by ${q} for that profile.</p>
+           <pre>${error.message.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</pre>`
+        )
+      } catch (alertErr) {
+        console.error('Send: hand-back alert failed:', alertErr)
+      }
+    })
+  }
+
   // 2. Reserve q postcards against the period counter AND the hard cap, in one
   //    atomic, row-locked step. This is where usage is counted — at hold
   //    creation, never at release, so a released order is not double-counted and
@@ -436,7 +456,9 @@ export async function POST(request: Request) {
   )
   if (reserveErr) {
     await releaseReservation()
-    console.error('Capped reservation RPC failed:', reserveErr)
+    // If the reply was lost after the reservation committed, the count is now
+    // q too high. We can't tell which, so it's logged with the numbers.
+    console.error(`Capped reservation RPC failed for user ${user.id} (${q} card(s); count may be ${q} too high if it committed):`, reserveErr)
     return NextResponse.json({ error: 'Could not reserve your postcard allowance. Please try again.' }, { status: 500 })
   }
   const preUsed = preUsedRaw as number
@@ -464,7 +486,7 @@ export async function POST(request: Request) {
   const costChanged = typeof expectedCostPence === 'number' && expectedCostPence !== costPence
   const quantityChanged = typeof expectedQuantity === 'number' && expectedQuantity !== q
   if (costChanged || quantityChanged) {
-    await adminSupabase.rpc('decrement_postcards_used', { p_user_id: user.id, p_amount: q })
+    await handBackUsage()
     await releaseReservation()
     const fresh = buildPreview(q, preUsed, suppressedCount + lostClaimRace)
     return NextResponse.json(
@@ -485,7 +507,7 @@ export async function POST(request: Request) {
   let paymentIntentId: string | null = null
   if (payableCount > 0) {
     if (!profile.stripe_customer_id) {
-      await adminSupabase.rpc('decrement_postcards_used', { p_user_id: user.id, p_amount: q })
+      await handBackUsage()
       await releaseReservation()
       return NextResponse.json(
         { error: 'No payment method on file. Add a card in Account before sending paid postcards.' },
@@ -521,7 +543,7 @@ export async function POST(request: Request) {
         // and refuse: hand back the reserved usage, cancel the holds, free the
         // leads, dispatch nothing.
         const msg = e.message || 'Your card was declined.'
-        await adminSupabase.rpc('decrement_postcards_used', { p_user_id: user.id, p_amount: q })
+        await handBackUsage()
         await releaseReservation()
         return NextResponse.json({ error: msg }, { status: 402 })
       }
@@ -620,7 +642,7 @@ export async function POST(request: Request) {
   if (writeError) {
     if (payableCount === 0) {
       // Nothing was charged, so hand everything back and say so.
-      await adminSupabase.rpc('decrement_postcards_used', { p_user_id: user.id, p_amount: q })
+      await handBackUsage()
       await releaseReservation()
       return NextResponse.json(
         { error: 'We couldn’t place your order just now. Nothing has been charged. Please try again.' },

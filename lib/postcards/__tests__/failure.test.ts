@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { classifyDispatchError, isUnconfirmedDispatch } from '../failure'
+import {
+  classifyDispatchError,
+  isUnconfirmedDispatch,
+  optedOutFailure,
+  refundFailedMessage,
+  REFUNDED_SENTENCE,
+} from '../failure'
 import { StannpRequestError, stannpOutcome } from '../stannp'
 
 describe('stannpOutcome', () => {
@@ -39,5 +45,20 @@ describe('classifyDispatchError', () => {
     expect(classifyDispatchError('Stannp API error 400: invalid postcode').category).toBe('address')
     expect(classifyDispatchError('Stannp API error 429: rate limit').retryable).toBe(true)
     expect(classifyDispatchError('Stannp API network error: fetch failed (ENOTFOUND)').retryable).toBe(true)
+  })
+})
+
+describe('failed messages and refunds', () => {
+  const raws = ['Insufficient funds', 'invalid api key', 'design snapshot is missing', 'bad postcode', 'socket hang up', 'something odd']
+  it('every failed message says it was refunded, in words refundFailedMessage can swap', () => {
+    for (const m of [...raws.map((r) => classifyDispatchError(r).failedMessage), optedOutFailure().failedMessage]) {
+      expect(m).toContain(REFUNDED_SENTENCE)
+      const swapped = refundFailedMessage(m)
+      expect(swapped).not.toContain('has been refunded')
+      expect(swapped).toContain('refunding you by hand')
+    }
+  })
+  it('an opt-out is never retried', () => {
+    expect(optedOutFailure()).toMatchObject({ category: 'opted_out', retryable: false })
   })
 })

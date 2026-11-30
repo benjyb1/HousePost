@@ -21,6 +21,7 @@ export const STATUS_LABELS: Record<string, string> = {
   failed: 'Failed',
   cancelled: 'Cancelled',
   refund_failed: 'Refund pending',
+  refund_pending: 'Refund pending',
   error: 'Error',
 }
 
@@ -41,6 +42,7 @@ export const STATUS_COLOURS: Record<string, string> = {
   failed: 'bg-red-100 text-red-800',
   cancelled: 'bg-slate-100 text-slate-400',
   refund_failed: 'bg-amber-100 text-amber-800',
+  refund_pending: 'bg-amber-100 text-amber-800',
   error: 'bg-red-100 text-red-800',
 }
 

@@ -6,6 +6,7 @@ import { sendAdminAlert } from '@/lib/email/resend'
 import { createNotification } from '@/lib/notifications'
 import { POSTCARD_OVERAGE_PENCE } from '@/types/profile'
 import { cancelRefundKey } from '@/lib/postcards/refund-key'
+import { findOvercharge, overchargeAlert } from '@/lib/postcards/allowance-check'
 
 /**
  * POST /api/postcards/cancel — cancel a held order inside its cool-off window
@@ -51,7 +52,7 @@ export async function POST(request: Request) {
     .eq('batch_id', orderId)
     .eq('user_id', user.id)
     .eq('status', 'held')
-    .select('id, lead_id, was_included_in_subscription, stripe_payment_intent_id')
+    .select('id, lead_id, was_included_in_subscription, stripe_payment_intent_id, charge_amount_pence')
 
   if (cancelErr) {
     console.error(`Cancel: could not claim order ${orderId}:`, cancelErr)
@@ -69,7 +70,90 @@ export async function POST(request: Request) {
 
   const cancelledCount = cancelledRows.length
 
-  // 1. Free the leads so they can be selected and sent again. A lead that was
+  // 1. Refund the up-front charge for the PAID cards just cancelled, first,
+  //    while the least can go wrong. Every paid card in a batch shares one
+  //    PaymentIntent, so we refund what was charged for the cancelled paid cards
+  //    against it. The key is built from the job ids this call cancelled, so a
+  //    retried request returns the same refund while a second, partial cancel
+  //    of the same order gets a refund of its own.
+  const paymentIntentId = cancelledRows.find(
+    (r) => r.stripe_payment_intent_id
+  )?.stripe_payment_intent_id as string | undefined
+  const paidRows = cancelledRows.filter((r) => r.was_included_in_subscription === false)
+  const paidCancelledIds = paidRows.map((r) => r.id as string)
+  const paidCancelled = paidCancelledIds.length
+  // What each card was actually charged. Older rows without the amount fall
+  // back to the price.
+  const refundPence = paidRows.reduce(
+    (sum, r) => sum + ((r.charge_amount_pence as number | null) ?? POSTCARD_OVERAGE_PENCE),
+    0
+  )
+
+  let refundedPence = 0
+  let refundWarning: string | null = null
+  if (refundPence > 0 && paymentIntentId) {
+    // Marked before the refund and cleared after it, so a function cut off in
+    // between is found by the release run's stuck-refund check, not lost.
+    const { error: pendingErr } = await adminSupabase
+      .from('postcard_jobs')
+      .update({ postgrid_status: 'refund_pending' })
+      .in('id', paidCancelledIds)
+    if (pendingErr) console.error(`Cancel ${orderId}: could not mark refund_pending:`, pendingErr)
+    try {
+      await refundPostcardCharge({
+        paymentIntentId,
+        amountPence: refundPence,
+        idempotencyKey: cancelRefundKey(orderId, paidCancelledIds),
+      })
+      refundedPence = refundPence
+      const { error: clearErr } = await adminSupabase
+        .from('postcard_jobs')
+        .update({ postgrid_status: null })
+        .in('id', paidCancelledIds)
+        .eq('postgrid_status', 'refund_pending')
+      if (clearErr) console.error(`Cancel ${orderId}: refunded but could not clear refund_pending:`, clearErr)
+    } catch (err) {
+      // The cards are already cancelled and will NOT be sent, but the refund did
+      // not go through. This must NOT be silently lost: (1) alert an operator with
+      // the batch + PaymentIntent so it can be refunded by hand, and (2) persist a
+      // recoverable marker on the affected rows (postgrid_status = 'refund_failed')
+      // so a reconciliation sweep can find exactly which cancelled paid cards are
+      // still owed a refund. Then return an honest message.
+      const msg = err instanceof Error ? err.message : String(err)
+      console.error(
+        `Refund failed for cancelled order ${orderId} (PaymentIntent ${paymentIntentId}):`,
+        msg
+      )
+
+      const { error: markErr } = await adminSupabase
+        .from('postcard_jobs')
+        .update({ postgrid_status: 'refund_failed' })
+        .in('id', paidCancelledIds)
+      if (markErr) console.error(`Cancel ${orderId}: could not mark refund_failed:`, markErr)
+
+      try {
+        await sendAdminAlert(
+          `[Housepost] Postcard cancel refund FAILED – order ${orderId}`,
+          `<p>A cancelled postcard order could not be refunded automatically. Check the PaymentIntent in
+            Stripe first (a timed-out refund may still have gone through), then refund by hand if it didn't.</p>
+           <ul>
+             <li>Batch id: <strong>${orderId}</strong></li>
+             <li>PaymentIntent: <strong>${paymentIntentId}</strong></li>
+             <li>Amount owed: <strong>£${(refundPence / 100).toFixed(2)}</strong> (${paidCancelled} paid card${paidCancelled === 1 ? '' : 's'})</li>
+             <li>User: <strong>${user.id}</strong></li>
+           </ul>
+           <p>Affected job rows are marked <code>postgrid_status = 'refund_failed'</code>.</p>
+           <pre>${msg.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</pre>`
+        )
+      } catch (alertErr) {
+        console.error(`Failed to send refund-failure alert for order ${orderId}:`, alertErr)
+      }
+      refundWarning =
+        'Your order was cancelled but the refund could not be completed automatically. Our team has been notified and will refund you manually.'
+    }
+  }
+
+  // 2. Free the leads so they can be selected and sent again. A lead that was
   //    being RE-sent goes back to its previous finished job (so it stays in
   //    "Send again" with its history intact) rather than being orphaned.
   const unwindProblems: string[] = []
@@ -82,7 +166,7 @@ export async function POST(request: Request) {
     if (error) unwindProblems.push(`relink lead ${r.lead_id} (job ${r.id}): ${error.message}`)
   }
 
-  // 2. Hand back the reserved usage. Guarded/clamped at the DB level, and safe
+  // 3. Hand back the reserved usage. Guarded/clamped at the DB level, and safe
   //    against a double-click because the atomic claim above only ever returns
   //    each row once.
   const { error: decErr } = await adminSupabase.rpc('decrement_postcards_used', {
@@ -106,80 +190,33 @@ export async function POST(request: Request) {
     })
   }
 
-  // 3. Refund the up-front charge for the PAID cards we just cancelled. Every
-  //    paid card in a batch shares one PaymentIntent, so we refund the sum of
-  //    the cancelled paid cards against it. The key is built from the job ids
-  //    this call cancelled, so a retried request returns the same refund while
-  //    a second, partial cancel of the same order gets a refund of its own.
-  const paymentIntentId = cancelledRows.find(
-    (r) => r.stripe_payment_intent_id
-  )?.stripe_payment_intent_id as string | undefined
-  const paidCancelledIds = cancelledRows
-    .filter((r) => r.was_included_in_subscription === false)
-    .map((r) => r.id as string)
-  const paidCancelled = paidCancelledIds.length
-  const refundPence = paidCancelled * POSTCARD_OVERAGE_PENCE
-
-  let refundedPence = 0
-  if (refundPence > 0 && paymentIntentId) {
-    try {
-      await refundPostcardCharge({
-        paymentIntentId,
-        amountPence: refundPence,
-        idempotencyKey: cancelRefundKey(orderId, paidCancelledIds),
-      })
-      refundedPence = refundPence
-    } catch (err) {
-      // The cards are already cancelled and will NOT be sent, but the refund did
-      // not go through. This must NOT be silently lost: (1) alert an operator with
-      // the batch + PaymentIntent so it can be refunded by hand, and (2) persist a
-      // recoverable marker on the affected rows (postgrid_status = 'refund_failed')
-      // so a reconciliation sweep can find exactly which cancelled paid cards are
-      // still owed a refund. Then return an honest message.
-      const msg = err instanceof Error ? err.message : String(err)
-      console.error(
-        `Refund failed for cancelled order ${orderId} (PaymentIntent ${paymentIntentId}):`,
-        msg
-      )
-
-      if (paidCancelledIds.length > 0) {
-        const { error: markErr } = await adminSupabase
-          .from('postcard_jobs')
-          .update({ postgrid_status: 'refund_failed' })
-          .in('id', paidCancelledIds)
-        if (markErr) console.error(`Cancel ${orderId}: could not mark refund_failed:`, markErr)
-      }
-
+  // A cancelled FREE card doesn't turn an already-paid card free, so the
+  // customer may now have paid for one that should have been included. Not
+  // refunded automatically (Benjy's call, 30 Nov 2026); the admin is told.
+  if (cancelledRows.some((r) => r.was_included_in_subscription === true)) {
+    after(async () => {
       try {
-        await sendAdminAlert(
-          `[Housepost] Postcard cancel refund FAILED – order ${orderId}`,
-          `<p>A cancelled postcard order could not be refunded automatically and needs a manual
-            refund in Stripe.</p>
-           <ul>
-             <li>Batch id: <strong>${orderId}</strong></li>
-             <li>PaymentIntent: <strong>${paymentIntentId}</strong></li>
-             <li>Amount owed: <strong>£${(refundPence / 100).toFixed(2)}</strong> (${paidCancelled} paid card${paidCancelled === 1 ? '' : 's'})</li>
-             <li>User: <strong>${user.id}</strong></li>
-           </ul>
-           <p>Affected job rows are marked <code>postgrid_status = 'refund_failed'</code>.</p>
-           <pre>${msg}</pre>`
-        )
-      } catch (alertErr) {
-        console.error(`Failed to send refund-failure alert for order ${orderId}:`, alertErr)
+        const o = await findOvercharge(adminSupabase, user.id)
+        if (!o) return
+        const { subject, html } = overchargeAlert(user.id, o, `A free card was cancelled (order ${orderId})`)
+        await sendAdminAlert(subject, html)
+      } catch (err) {
+        console.error(`Cancel ${orderId}: allowance check failed:`, err)
       }
+    })
+  }
 
-      return NextResponse.json(
-        {
-          success: true,
-          cancelled: cancelledCount,
-          refundedPence: 0,
-          refundFormatted: '£0.00',
-          warning:
-            'Your order was cancelled but the refund could not be completed automatically. Our team has been notified and will refund you manually.',
-        },
-        { status: 200 }
-      )
-    }
+  if (refundWarning) {
+    return NextResponse.json(
+      {
+        success: true,
+        cancelled: cancelledCount,
+        refundedPence: 0,
+        refundFormatted: '£0.00',
+        warning: refundWarning,
+      },
+      { status: 200 }
+    )
   }
 
   // Record the cancellation as an in-app notification (and email, per the user's

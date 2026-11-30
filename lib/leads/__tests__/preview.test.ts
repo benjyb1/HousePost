@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hasFullAccess, pickPreviewIds, type PreviewRow } from '../preview'
+import { hasFullAccess, parseFrozenPreview, pickPreviewIds, resolvePreview, type PreviewRow } from '../preview'
 
 const prefs = { radius: 10, min: null, max: null, types: ['D', 'S', 'T', 'F', 'O'] }
 let n = 0
@@ -69,5 +69,59 @@ describe('pickPreviewIds', () => {
     // Archiving doesn't remove the row from the input, so nothing new opens.
     const after = pickPreviewIds(rows, prefs)
     expect([...after].sort()).toEqual([...before].sort())
+  })
+})
+
+describe('resolvePreview', () => {
+  const list = () => [
+    ...Array.from({ length: 8 }, (_, i) => row({ propertyType: i % 2 ? 'D' : 'S', distance: i + 1 })),
+    row({ month: '2026-10', distance: 0.1 }),
+  ]
+
+  it('chooses five the first time and says to save them', () => {
+    const rows = list()
+    const { open, save } = resolvePreview(rows, prefs, null)
+    expect(open.size).toBe(5)
+    expect(save).toEqual({ month: '2026-11', ids: [...open] })
+  })
+
+  it('keeps the saved five when the filters change, so no new homes open', () => {
+    const rows = list()
+    const first = resolvePreview(rows, prefs, null)
+    const detachedOnly = { ...prefs, types: ['D'] }
+    const again = resolvePreview(rows, detachedOnly, first.save)
+    expect(again.save).toBeNull()
+    expect([...again.open].sort()).toEqual([...first.open].sort())
+  })
+
+  it('opens nothing new when the open homes are deleted', () => {
+    const rows = list()
+    const first = resolvePreview(rows, prefs, null)
+    const remaining = rows.filter((r) => !first.open.has(r.id))
+    const after = resolvePreview(remaining, prefs, first.save)
+    expect([...after.open].filter((id) => remaining.some((r) => r.id === id))).toEqual([])
+  })
+
+  it('picks a new five when a newer month arrives', () => {
+    const rows = list()
+    const first = resolvePreview(rows, prefs, null)
+    const december = [row({ month: '2026-12' }), row({ month: '2026-12' })]
+    const next = resolvePreview([...rows, ...december], prefs, first.save)
+    expect(next.save?.month).toBe('2026-12')
+    expect(next.open.has(december[0].id)).toBe(true)
+  })
+
+  it('always opens homes added by hand, without saving them', () => {
+    const mine = row({ custom: true, month: '2027-01' })
+    const { open, save } = resolvePreview([...list(), mine], prefs, null)
+    expect(open.has(mine.id)).toBe(true)
+    expect(save?.month).toBe('2026-11')
+    expect(save?.ids).not.toContain(mine.id)
+  })
+
+  it('reads a saved value defensively', () => {
+    expect(parseFrozenPreview(null)).toBeNull()
+    expect(parseFrozenPreview({ month: 1, ids: [] })).toBeNull()
+    expect(parseFrozenPreview({ month: '2026-11', ids: ['a', 2] })).toEqual({ month: '2026-11', ids: ['a'] })
   })
 })

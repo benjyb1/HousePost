@@ -121,6 +121,7 @@ export const PROBLEM_LABELS: Record<string, string> = {
   error: 'Couldn’t send',
   returned: 'Returned',
   refund_failed: statusLabel('refund_failed'),
+  refund_pending: statusLabel('refund_pending'),
   cancelled: 'Cancelled',
   delayed: 'Delayed',
 }

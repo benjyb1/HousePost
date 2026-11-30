@@ -109,6 +109,10 @@ const {
   handleInvoicePaymentFailed,
 } = await import('../webhooks')
 
+// The handler re-reads the subscription from Stripe; by default Stripe agrees with the event.
+const updated = (s: Stripe.Subscription, latest: Stripe.Subscription = s) =>
+  handleSubscriptionUpdated(s, async () => latest)
+
 function sub(overrides: Partial<Stripe.Subscription> & { id?: string } = {}): Stripe.Subscription {
   return {
     id: 'sub_new',
@@ -206,7 +210,7 @@ describe('handleSubscriptionUpdated', () => {
     currentClient = fakeSupabase([profile], { u1: { email: 'a@x.com', email_confirmed_at: CONFIRMED } })
     retrieveCustomer.mockResolvedValue({ id: 'cus_1', email: 'a@x.com' })
 
-    await handleSubscriptionUpdated(sub())
+    await updated(sub())
 
     expect(profile.subscription_status).toBe('active')
     expect(profile.stripe_subscription_id).toBe('sub_new')
@@ -219,7 +223,7 @@ describe('handleSubscriptionUpdated', () => {
     currentClient = fakeSupabase([profile], { u1: { email: 'a@x.com', email_confirmed_at: CONFIRMED } })
     retrieveCustomer.mockResolvedValue({ id: 'cus_1', email: 'a@x.com' })
 
-    await handleSubscriptionUpdated(sub())
+    await updated(sub())
 
     expect(profile.subscription_status).toBe('active')
     expect(profile.stripe_customer_id).toBe('cus_old')
@@ -229,7 +233,7 @@ describe('handleSubscriptionUpdated', () => {
     const profile: Row = { id: 'u1', stripe_customer_id: null, stripe_subscription_id: null }
     currentClient = fakeSupabase([profile])
 
-    await handleSubscriptionUpdated(sub({ metadata: { userId: 'u1' } }))
+    await updated(sub({ metadata: { userId: 'u1' } }))
 
     expect(profile.subscription_status).toBe('active')
     expect(profile.stripe_customer_id).toBeNull()
@@ -239,7 +243,7 @@ describe('handleSubscriptionUpdated', () => {
     const profile: Row = { id: 'u1', stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_current', subscription_status: 'active' }
     currentClient = fakeSupabase([profile])
 
-    await handleSubscriptionUpdated(sub({ id: 'sub_old', status: 'past_due' }))
+    await updated(sub({ id: 'sub_old', status: 'past_due' }))
 
     expect(profile.stripe_subscription_id).toBe('sub_current')
     expect(profile.subscription_status).toBe('active')
@@ -249,17 +253,38 @@ describe('handleSubscriptionUpdated', () => {
     const profile: Row = { id: 'u1', stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_old', subscription_status: 'canceled' }
     currentClient = fakeSupabase([profile])
 
-    await handleSubscriptionUpdated(sub({ id: 'sub_new', status: 'active' }))
+    await updated(sub({ id: 'sub_new', status: 'active' }))
 
     expect(profile.stripe_subscription_id).toBe('sub_new')
     expect(profile.subscription_status).toBe('active')
+  })
+
+  it('records what Stripe says now, not a stale event', async () => {
+    const profile: Row = { id: 'u1', stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_new', subscription_status: 'canceled' }
+    currentClient = fakeSupabase([profile])
+
+    // A retried "active" from before the cancel arrives late.
+    await updated(sub({ metadata: { userId: 'u1' } }), sub({ metadata: { userId: 'u1' }, status: 'canceled' }))
+
+    expect(profile.subscription_status).toBe('canceled')
+  })
+
+  it('starts a new allowance on a new subscription, but not on a change to the same one', async () => {
+    const back: Row = { id: 'u1', stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_old', subscription_status: 'canceled', postcards_used_this_period: 12 }
+    currentClient = fakeSupabase([back])
+    await updated(sub({ id: 'sub_new', metadata: { userId: 'u1' } }))
+    expect(back.postcards_used_this_period).toBe(0)
+
+    back.postcards_used_this_period = 3
+    await updated(sub({ id: 'sub_new', metadata: { userId: 'u1' } }))
+    expect(back.postcards_used_this_period).toBe(3)
   })
 
   it('does nothing when nothing matches', async () => {
     const profile: Row = { id: 'u1', stripe_customer_id: 'cus_other', subscription_status: 'incomplete' }
     currentClient = fakeSupabase([profile])
 
-    await handleSubscriptionUpdated(sub())
+    await updated(sub())
 
     expect(profile.subscription_status).toBe('incomplete')
   })
