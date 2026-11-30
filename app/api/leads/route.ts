@@ -6,6 +6,11 @@ import { isAddressSuppressed } from '@/lib/leads/suppression'
 import { hasFullAccess } from '@/lib/leads/preview'
 import { loadPreviewIds, prefsFromProfile } from '@/lib/leads/preview-server'
 
+// Reads and writes homes with the service-role client, scoped to the user by
+// user_id. Signed-in users can't always see their own homes through RLS
+// (before subscribing they see only the five open ones; see
+// supabase/proposed/leads_read_subscribers_only.sql), and an update or delete
+// through their own login would silently skip the rows they can't see.
 export async function GET(request: Request) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -13,13 +18,14 @@ export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url)
   const archived = searchParams.get('archived') === 'true'
+  const admin = createAdminClient()
 
   // The database hands back at most 1,000 rows per request, so read in pages
   // (with id as a tie-break, so no row is skipped or repeated between pages).
   const PAGE = 1000
   const MAX_PAGES = 20
   const page = (from: number) => {
-    let q = supabase.from('leads').select('*').eq('user_id', user.id)
+    let q = admin.from('leads').select('*').eq('user_id', user.id)
     q = archived
       ? q.not('archived_at', 'is', null).order('archived_at', { ascending: false })
       : q.is('archived_at', null).order('lead_month', { ascending: false }).order('distance_miles', { ascending: true })
@@ -58,7 +64,7 @@ export async function GET(request: Request) {
   // added by hand, and anything already sent, which the user has seen.
   let open: Set<string>
   try {
-    open = await loadPreviewIds(createAdminClient(), user.id, prefsFromProfile(profile))
+    open = await loadPreviewIds(admin, user.id, prefsFromProfile(profile))
   } catch (err) {
     console.error('[GET /api/leads] preview homes:', err)
     return NextResponse.json({ error: 'Could not load your homes just now. Please try again.' }, { status: 500 })
@@ -108,7 +114,7 @@ export async function POST(request: Request) {
   // what's already there. Only the monthly drop starts a new batch.
   let leadMonth: string
   try {
-    leadMonth = await latestBatchMonth(supabase, user.id)
+    leadMonth = await latestBatchMonth(createAdminClient(), user.id)
   } catch (err) {
     console.error('Custom lead: could not read the latest batch:', err)
     return NextResponse.json({ error: 'Could not add the address just now. Please try again.' }, { status: 500 })

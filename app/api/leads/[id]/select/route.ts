@@ -1,5 +1,12 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+
+// Reads and writes homes with the service-role client, scoped to the user by
+// user_id. Signed-in users can't always see their own homes through RLS
+// (before subscribing they see only the five open ones; see
+// supabase/proposed/leads_read_subscribers_only.sql), and an update or delete
+// through their own login would silently skip the rows they can't see.
 
 export async function PATCH(
   request: Request,
@@ -13,11 +20,11 @@ export async function PATCH(
   const body = await request.json()
   const selected = Boolean(body.selected)
 
-  const { error } = await supabase
+  const { error } = await createAdminClient()
     .from('leads')
     .update({ selected_for_dispatch: selected })
     .eq('id', id)
-    .eq('user_id', user.id) // RLS enforced; this is an extra safety check
+    .eq('user_id', user.id) // the only guard: the admin client skips RLS
 
   if (error) {
     console.error('[leads/select]', error)

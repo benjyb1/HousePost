@@ -1,7 +1,13 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { latestBatchMonth } from '@/lib/leads/batch-month'
 
+// Reads and writes homes with the service-role client, scoped to the user by
+// user_id. Signed-in users can't always see their own homes through RLS
+// (before subscribing they see only the five open ones; see
+// supabase/proposed/leads_read_subscribers_only.sql), and an update or delete
+// through their own login would silently skip the rows they can't see.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 // Keep each PostgREST `in` list well under URL-length limits.
 const CHUNK = 200
@@ -28,9 +34,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'ids array required' }, { status: 400 })
   }
 
+  const admin = createAdminClient()
   let leadMonth: string
   try {
-    leadMonth = await latestBatchMonth(supabase, user.id)
+    leadMonth = await latestBatchMonth(admin, user.id)
   } catch (err) {
     console.error('Unarchive: could not read the latest batch:', err)
     return NextResponse.json({ error: 'Could not unarchive just now. Please try again.' }, { status: 500 })
@@ -42,7 +49,7 @@ export async function POST(request: Request) {
   for (let i = 0; i < ids.length; i += CHUNK) {
     const chunk = ids.slice(i, i + CHUNK)
 
-    const unsent = await supabase
+    const unsent = await admin
       .from('leads')
       .update({ archived_at: null, unarchived_at: unarchivedAt, lead_month: leadMonth, selected_for_dispatch: false })
       .in('id', chunk)
@@ -55,7 +62,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Could not unarchive just now. Please try again.' }, { status: 500 })
     }
 
-    const sent = await supabase
+    const sent = await admin
       .from('leads')
       .update({ archived_at: null, unarchived_at: unarchivedAt })
       .in('id', chunk)
