@@ -126,12 +126,11 @@ export async function POST(request: Request) {
 
       // Write ONLY the fine-grained pipeline state to postgrid_status, and NEVER
       // touch the coarse `status` column. `status` stays 'dispatched' from
-      // hand-off onward, which is what the money paths rely on: billPendingOverage
-      // and the retry-billing sweep both key on status = 'dispatched', and the
-      // dashboard "postcards sent" count treats 'dispatched' as sent. If we also
-      // wrote `status = 'printed' / 'delivered' / ...` here it would rewind the
-      // lifecycle out from under those queries and unbilled overage would become
-      // invisible. The Tracking UI reads `postgrid_status ?? status`, so writing
+      // hand-off onward, which is what the rest of the app relies on: the
+      // dashboard "postcards sent" count and the allowance check treat
+      // 'dispatched' as sent. If we also wrote `status = 'printed' /
+      // 'delivered' / ...` here it would rewind the lifecycle out from under
+      // those queries. The Tracking UI reads `postgrid_status ?? status`, so writing
       // postgrid_status alone keeps the on-screen status fully live.
       //
       // Compare-and-set on the value we read: pg_cron and the GitHub workflow
