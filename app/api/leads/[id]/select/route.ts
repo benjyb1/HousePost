@@ -5,7 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 // Reads and writes homes with the service-role client, scoped to the user by
 // user_id. Signed-in users can't always see their own homes through RLS
 // (before subscribing they see only the five open ones; see
-// supabase/proposed/leads_read_subscribers_only.sql), and an update or delete
+// supabase/migrations/20261130000000_leads_read_subscribers_only.sql), and an update or delete
 // through their own login would silently skip the rows they can't see.
 
 export async function PATCH(

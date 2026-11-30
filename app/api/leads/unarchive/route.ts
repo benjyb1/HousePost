@@ -6,7 +6,7 @@ import { latestBatchMonth } from '@/lib/leads/batch-month'
 // Reads and writes homes with the service-role client, scoped to the user by
 // user_id. Signed-in users can't always see their own homes through RLS
 // (before subscribing they see only the five open ones; see
-// supabase/proposed/leads_read_subscribers_only.sql), and an update or delete
+// supabase/migrations/20261130000000_leads_read_subscribers_only.sql), and an update or delete
 // through their own login would silently skip the rows they can't see.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 // Keep each PostgREST `in` list well under URL-length limits.
