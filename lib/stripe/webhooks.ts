@@ -114,9 +114,22 @@ export async function findProfileForSubscription(
   return { userId: candidateId, matchedBy: 'email' }
 }
 
+async function fetchSubscription(subscriptionId: string): Promise<Stripe.Subscription> {
+  return getStripe().subscriptions.retrieve(subscriptionId)
+}
+
+/**
+ * A subscription was created or changed. Stripe doesn't promise to deliver
+ * events in order and retries failed ones for days, so the event's copy can be
+ * stale: an old "active" arriving after a cancel, or an old "past_due" after
+ * the customer paid. So we ask Stripe for the subscription as it is now and
+ * record that.
+ */
 export async function handleSubscriptionUpdated(
-  subscription: Stripe.Subscription
+  eventSubscription: Stripe.Subscription,
+  getLatest: (subscriptionId: string) => Promise<Stripe.Subscription> = fetchSubscription
 ): Promise<void> {
+  const subscription = await getLatest(eventSubscription.id)
   const supabase = createAdminClient()
   const match = await findProfileForSubscription(supabase, subscription)
   if (!match) {
@@ -165,6 +178,12 @@ export async function handleSubscriptionUpdated(
   const update: Record<string, unknown> = {
     stripe_subscription_id: subscription.id,
     subscription_status: mapStatus(subscription.status),
+  }
+  // A new subscription starts a new allowance. Renewals reset it in
+  // handleInvoicePaymentSucceeded, but nothing else did for someone who lapsed
+  // and came back, so they carried last period's count into the new one.
+  if (current.stripe_subscription_id !== subscription.id) {
+    update.postcards_used_this_period = 0
   }
   if (periodEnd) update.subscription_period_end = new Date(periodEnd * 1000).toISOString()
   if (periodStart) update.current_period_start = new Date(periodStart * 1000).toISOString()
@@ -221,10 +240,15 @@ export async function handleSubscriptionDeleted(
   }
 }
 
+/**
+ * Reset the postcard allowance when a subscription renews. Stripe can deliver
+ * the same event twice, or retry it hours later, and a second reset would wipe
+ * the cards sent since, so each invoice resets the count once (marked in
+ * ops_state). Only the profile on this subscription is reset.
+ */
 export async function handleInvoicePaymentSucceeded(
   invoice: Stripe.Invoice
 ): Promise<void> {
-  // Reset postcard allowance on subscription renewal
   if (invoice.billing_reason !== 'subscription_cycle') return
 
   const supabase = createAdminClient()
@@ -233,16 +257,41 @@ export async function handleInvoicePaymentSucceeded(
       ? invoice.customer
       : invoice.customer?.id
 
-  if (!customerId) return
+  if (!customerId || !invoice.id) return
 
-  const { error } = await supabase
+  const markerKey = `usage-reset:${invoice.id}`
+  const { data: done, error: markerErr } = await supabase
+    .from('ops_state')
+    .select('key')
+    .eq('key', markerKey)
+    .maybeSingle()
+  if (markerErr) {
+    throw new Error(`Failed to check the allowance reset for invoice ${invoice.id}: ${markerErr.message}`)
+  }
+  if (done) {
+    console.info(`Invoice ${invoice.id} already reset the allowance; ignoring the repeat`)
+    return
+  }
+
+  let reset = supabase
     .from('profiles')
     .update({ postcards_used_this_period: 0 })
     .eq('stripe_customer_id', customerId)
+  const subscriptionId = subscriptionIdOfInvoice(invoice)
+  if (subscriptionId) {
+    reset = reset.or(`stripe_subscription_id.is.null,stripe_subscription_id.eq.${subscriptionId}`)
+  }
+  const { error } = await reset
 
   if (error) {
     throw new Error(`Failed to reset postcard allowance for customer ${customerId}: ${error.message}`)
   }
+
+  const { error: saveErr } = await supabase
+    .from('ops_state')
+    .upsert({ key: markerKey, value: { at: new Date().toISOString() }, updated_at: new Date().toISOString() }, { onConflict: 'key' })
+  // The reset happened; a missing marker only matters if Stripe repeats the event.
+  if (saveErr) console.error(`Could not record the allowance reset for invoice ${invoice.id}:`, saveErr.message)
 }
 
 async function fetchSubscriptionStatus(subscriptionId: string): Promise<Stripe.Subscription.Status> {

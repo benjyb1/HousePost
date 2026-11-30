@@ -133,6 +133,20 @@ export async function createCheckoutSession(
 ): Promise<string> {
   const stripe = getStripe()
 
+  // Close any subscription checkout this customer still has open (another tab,
+  // or an earlier click). Each one stays payable for a day, so paying in two
+  // tabs would start two subscriptions.
+  const open = await stripe.checkout.sessions.list({ customer: customerId, status: 'open', limit: 20 })
+  for (const s of open.data) {
+    if (s.mode !== 'subscription') continue
+    try {
+      await stripe.checkout.sessions.expire(s.id)
+    } catch (err) {
+      // Paid or expired in the meantime; the live-subscription check catches a paid one.
+      console.warn(`Could not expire checkout session ${s.id}:`, err instanceof Error ? err.message : err)
+    }
+  }
+
   const session = await stripe.checkout.sessions.create(
     buildCheckoutSessionParams(customerId, userId, returnUrl)
   )
@@ -384,12 +398,15 @@ export async function refundPostcardCharge(params: {
     return { refundId: '' }
   }
 
+  // A short timeout and one retry: the callers run inside serverless time
+  // limits, and the default (80s, two retries) could outlast them. A refund
+  // that times out throws, and the caller marks it refund_failed and alerts.
   const refund = await stripe.refunds.create(
     {
       payment_intent: params.paymentIntentId,
       amount: params.amountPence,
     },
-    { idempotencyKey: params.idempotencyKey }
+    { idempotencyKey: params.idempotencyKey, timeout: 10_000, maxNetworkRetries: 1 }
   )
 
   return { refundId: refund.id }
