@@ -26,5 +26,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      # Vercel won't build a commit it has already deployed, and main's commit
+      # is already live in production. An empty commit on top gives design a
+      # commit of its own, so Vercel builds it (same code as main).
       - name: Point design at main
-        run: git push --force origin HEAD:refs/heads/design
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "Design preview of main (${GITHUB_SHA::7})"
+          git push --force origin HEAD:refs/heads/design
