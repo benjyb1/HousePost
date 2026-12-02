@@ -44,6 +44,10 @@ const ORANGE_DEEP = () => tok('--color-orange-deep', '#e0620a')
 const LINE_2 = () => tok('--color-line-2', '#cfc4b1')
 const CARD = () => tok('--color-paper-hi', '#ffffff')
 const LOCKED = () => tok('--color-oat-deep', '#d6d1c6')
+// The map tiles stay light in every theme, so the office pin and the area
+// outline use the band colour, which is dark in every theme (navy can be light).
+const BAND = () => tok('--color-band', '#0f1f3d')
+const ON_BAND = () => tok('--color-on-band', '#f6f4ef')
 const TAG_ZOOM = 13.5
 
 function circle(lat: number, lng: number, miles: number, steps = 72): [number, number][] {
@@ -133,8 +137,8 @@ export default function LeadsMap({ leads, selected, locked, hot, office, radius,
       pin.setAttribute('aria-hidden', 'true')
       pin.innerHTML =
         `<svg class="${styles.pin}" viewBox="-19 -53 38 57"><ellipse cx="0" cy="0" rx="11" ry="3.5" fill="#1b2333" opacity=".18"/>` +
-        `<path d="M0 0 C-4 -9 -18 -20 -18 -34 A18 18 0 0 1 18 -34 C18 -20 4 -9 0 0 Z" fill="${NAVY()}"/>` +
-        `<text x="0" y="-29.5" text-anchor="middle" fill="${CARD()}" font-size="12" font-weight="700" font-family="var(--font-sans)">You</text></svg>`
+        `<path d="M0 0 C-4 -9 -18 -20 -18 -34 A18 18 0 0 1 18 -34 C18 -20 4 -9 0 0 Z" fill="${BAND()}"/>` +
+        `<text x="0" y="-29.5" text-anchor="middle" fill="${ON_BAND()}" font-size="12" font-weight="700" font-family="var(--font-sans)">You</text></svg>`
       new maplibregl.Marker({ element: pin, anchor: 'bottom', offset: [0, 4] }).setLngLat([office.lng, office.lat]).addTo(map)
     }
 
@@ -237,8 +241,8 @@ export default function LeadsMap({ leads, selected, locked, hot, office, radius,
       else {
         map.addSource('patch', { type: 'geojson', data })
         const before = map.getLayer('homes-hit') ? 'homes-hit' : undefined
-        map.addLayer({ id: 'patch-fill', type: 'fill', source: 'patch', paint: { 'fill-color': NAVY(), 'fill-opacity': 0.04 } }, before)
-        map.addLayer({ id: 'patch-line', type: 'line', source: 'patch', paint: { 'line-color': NAVY(), 'line-opacity': 0.4, 'line-width': 1.5, 'line-dasharray': [3, 3] } }, before)
+        map.addLayer({ id: 'patch-fill', type: 'fill', source: 'patch', paint: { 'fill-color': BAND(), 'fill-opacity': 0.04 } }, before)
+        map.addLayer({ id: 'patch-line', type: 'line', source: 'patch', paint: { 'line-color': BAND(), 'line-opacity': 0.4, 'line-width': 1.5, 'line-dasharray': [3, 3] } }, before)
       }
       map.fitBounds(circleBounds(office.lat, office.lng, radius), { padding: 28, duration: 0 })
     }

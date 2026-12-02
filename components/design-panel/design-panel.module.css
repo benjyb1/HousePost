@@ -27,6 +27,14 @@
   box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.45);
 }
 
+/* Below 980px Home has a send bar fixed to the bottom of the screen (73px
+   tall), so lift the button clear of its Send cards button. */
+@media (max-width: 979px) {
+  .launcher {
+    bottom: 92px;
+  }
+}
+
 .panel {
   position: fixed;
   right: 14px;
