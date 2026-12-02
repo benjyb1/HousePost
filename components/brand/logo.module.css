@@ -12,8 +12,11 @@
 }
 .word {
   height: var(--lh);
-  width: auto;
+  aspect-ratio: 2087 / 386;
   display: block;
+  background: var(--color-logo);
+  -webkit-mask: var(--wordmark) center / contain no-repeat;
+  mask: var(--wordmark) center / contain no-repeat;
 }
 .sm {
   --lh: 19px;

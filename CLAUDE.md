@@ -11,7 +11,10 @@ Stannp (postcard print/post). Hosted on Vercel.
 1. **Never commit to `main` directly.** Make a branch, commit there, open a pull
    request. Vercel builds a **preview deployment** for every PR — open that URL
    to see your change live before it's merged. That preview is how you check
-   design work.
+   design work. `main` is locked by a GitHub ruleset: a pull request needs
+   Benjy's approval before it can merge (Benjy, as admin, can bypass it; from
+   his own sessions merge with `gh pr merge <n> --merge --admin`).
+   `.github/CODEOWNERS` makes him the reviewer on every pull request.
 2. **Never commit secrets.** All keys live in Vercel and Supabase, never in the
    repo. `.env.local` is gitignored — don't add it, don't paste keys into any
    file, don't print key values.
@@ -33,12 +36,30 @@ want to see git, branches, code diffs, or GitHub. When that's the case:
   diff, and don't paste raw code or diffs at them.
 - **Reply in plain English.** End each task with one or two sentences on what
   changed and the **Vercel preview link** — nothing else.
-- **They review on the preview link, not in code.** When they say it looks good
-  or to publish it, **merge the pull request yourself** and confirm it's live.
-  If they want tweaks, iterate and update the same PR/preview.
+- **They review on the preview link, not in code.** If they want tweaks,
+  iterate and update the same PR/preview. When they're happy, tell them it's
+  with Benjy: only he can approve a merge into `main`. Never try to get round
+  that.
 - **Still never push straight to `main`** — always go through the PR + preview,
   so a change can't hit the live site unseen. The PR is invisible plumbing to
   them; keep it that way, but keep it.
+
+## Trying looks: themes and the Design panel
+
+Follow the **`try-a-design` skill** (`.claude/skills/try-a-design/SKILL.md`)
+for any design job. In short:
+
+- Every colour, font, corner and heading weight is a token in
+  `app/globals.css`. A theme in `themes/` sets them; `LIVE_THEME` in
+  `themes/index.ts` is what housepost.co.uk shows (Paper). Only Benjy changes
+  `LIVE_THEME`.
+- Preview links show a **Design** button (bottom right) that switches themes,
+  edits colours/fonts/corners live, has a phone view and copies a shareable
+  `?look=` link. It never shows in production.
+- The standing design preview, always the latest `main` (kept in step by
+  `.github/workflows/design-preview.yml`):
+  https://freddie-postmate-git-design-benjaminbream-4502s-projects.vercel.app
+- Freddie's plain-English guide is `docs/FREDDIE-START-HERE.md`.
 
 ## Making design changes via Claude Design (for non-developers)
 
@@ -58,12 +79,14 @@ auth, database or compliance code behaves.
 
 ## What's safe to change (design & content — go ahead)
 
-- **Pages & layout:** `app/page.tsx` (homepage), `app/houses-sold/`,
+- **Themes:** anything in `themes/` except `LIVE_THEME`.
+- **Pages & layout:** `app/page.tsx` (homepage), `app/help/`, `app/houses-sold/`,
   `app/opt-out/`, `app/privacy/`, and the portal pages under `app/(portal)/`
-  (dashboard, leads, postcards, settings, account).
+  (Home `/dashboard`, Designs `/postcards/design`, Tracking `/postcards`,
+  Account `/account`, `/notifications`).
 - **Components:** anything in `components/` — especially `components/marketing/`,
-  `components/layout/` (Sidebar, footer, banners) and the shadcn/ui primitives
-  in `components/ui/`.
+  `components/portal/`, `components/layout/` (public nav, footer) and the
+  shadcn/ui primitives in `components/ui/`.
 - **Styling:** `app/globals.css`, Tailwind classes, spacing, colour, type.
 - **Copy:** headings, body text, button labels, email wording in
   `lib/email/resend.ts`.
@@ -87,18 +110,21 @@ just don't change the request/response logic, amounts, statuses or SQL.
 
 ## Design system
 
-- **Brand colours are CSS variables**, defined in `app/globals.css` under
-  `@theme`. Use them, don't hardcode hex:
-  - `bg-brand` / `text-brand` — deep navy `#0f1f3d` (primary).
-  - `brand-dark`, `brand-light`, `brand-border`, `brand-accent` (`#93c5fd`),
-    `signal` (`#6ee7b7`).
-  - Buttons, including "Send", use the brand navy (the `Button` default or
-    `bg-brand`). No lighter blues on buttons (fix list Sept 2026, 3.1).
+- **All colours are tokens**, defined in `app/globals.css` under `@theme`
+  (full table in `docs/DESIGN.md`). Use them (`bg-paper`, `text-ink`,
+  `border-line`, `bg-navy`…), never hard-coded hex. A new colour goes in
+  `globals.css`, `themes/types.ts` and `themes/paper.ts`; `npx vitest run themes`
+  checks they agree.
+  - Buttons, including "Send", use navy (the `Button` default or `bg-navy`).
+    No lighter blues on buttons (fix list Sept 2026, 3.1).
+  - Orange (`--color-orange`) means a targeted home and nothing else.
+- **Fonts and shape:** headings use `var(--font-display)` and
+  `var(--heading-weight)`; corners use `calc(<n>px * var(--round))`.
 - **Components:** prefer the shadcn/ui primitives already in `components/ui`
   (Button, Card, Input, Badge, Checkbox, Label). Match existing patterns.
 - **Icons:** `lucide-react`.
-- **Dark mode:** `next-themes` is wired in; if you add colours, make sure they
-  read in both themes.
+- **Dark looks:** the Night theme in `themes/` is dark. If you add colours,
+  check them in Paper and Night.
 - **Responsive:** the app is used on phones. Check ~390px width — tables scroll,
   rows stack, nothing overflows.
 
@@ -112,7 +138,7 @@ pages that need Supabase/Stripe won't fully load.
 ## Before you open a PR
 
 - `npm run build` passes.
-- `npx eslint app lib components` shows 0 errors.
+- `npx eslint app lib components themes` shows 0 errors.
 - You looked at the change on the Vercel preview (or locally) — desktop **and**
   ~390px phone width.
 - The PR description says what you changed and includes a screenshot for visual
@@ -120,8 +146,9 @@ pages that need Supabase/Stripe won't fully load.
 
 ## When something fails in production (where to look)
 
-Freddie cannot see Vercel, and the claude.ai Vercel/Supabase connectors are
-often pointed at the wrong account or project. These are the paths that work:
+Freddie can open preview links but not the Vercel dashboard or logs, and the
+claude.ai Vercel/Supabase connectors are often pointed at the wrong account or
+project. These are the paths that work:
 
 - **Postcard failures:** from the app's admin panel, `/admin/ops` shows the print
   balance, every failed or delayed card with its raw error, and stuck jobs. Try

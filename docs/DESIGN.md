@@ -1,93 +1,106 @@
 # Housepost design reference
 
-A map of the look-and-feel of the site, so a design change lands on-brand and in
-the right place first time. Pairs with the guardrails in `/CLAUDE.md`.
+Where the look of the site lives, so a design change lands in the right place
+first time. The guardrails are in `/CLAUDE.md`; the step-by-step for trying a
+design is the `try-a-design` skill (`.claude/skills/try-a-design/SKILL.md`).
 
-## Quick edit map — "to change X, open Y"
+The current look is **Paper** (live since 23 Nov 2026): warm off-white pages,
+navy buttons and dark sections, orange only for a targeted home, Hanken
+Grotesk, little text.
 
-Go straight to the file. No need to search the repo (that wastes usage).
+## How the look is built
+
+1. **Tokens.** Every colour, the fonts, the corner scale and the heading weight
+   are CSS variables in `app/globals.css`. Components use only these.
+2. **Themes.** A file in `themes/` sets those variables. `themes/paper.ts` is
+   Paper; `themes/index.ts` lists all themes and says which is live
+   (`LIVE_THEME`). The other themes there are the 23 Nov colour previews:
+   Green and brass, Charcoal and yellow, Night.
+3. **The Design panel** (`components/design-panel/`) shows on preview links and
+   local dev only. It switches themes and edits tokens live, and copies a link
+   (`?look=...`) that reopens the same look.
+
+### Tokens
+
+| Token | Paper | Used for |
+|---|---|---|
+| `--color-paper` | `#f6f4ef` | page background |
+| `--color-paper-hi` | `#fdfcf9` | cards, boxes, dialogs |
+| `--color-paper-soft`, `--color-paper-mid` | `#f3eee5`, `#f1ebe0` | hover, tabs |
+| `--color-linen`, `--color-oat`, `--color-oat-deep` | | panels, pressed tabs |
+| `--color-line`, `-line-2`, `-line-3` | `#e3dacb` … | borders, light to dark |
+| `--color-ink`, `-ink-2`, `-ink-3`, `-muted` | `#1c2420` … | text, strongest to faintest |
+| `--color-error` | `#8a3324` | error text |
+| `--color-navy` (+ `-hi`, `-tint`, `-ink`) | `#0f1f3d` | buttons, links, selected states |
+| `--color-band`, `--color-on-band`, `--color-on-navy-2` | navy, paper | hero and pricing sections and their text |
+| `--color-logo` | `#132251` | the logo (house and lettering) |
+| `--color-orange` (+ `-deep`, `-tint`) | `#ff7614` | a targeted home. Nothing else. |
+| `--color-button-off` | `#e4ded2` | disabled buttons |
+| `--color-track-0/1/2` | | Tracking progress bars |
+| `--color-map-*` | | the drawn map on the homepage |
+| `--font-body`, `--font-display` | Hanken Grotesk | text, headings |
+| `--round` | `1` | multiplies every corner radius (0 square, 2 softer) |
+| `--heading-weight` | `600` | headings |
+| `--shadow-rgb`, `--scrim-rgb` | `40 30 15`, `8 16 32` | shadow and photo-overlay tints |
+
+Tailwind classes exist for the colours (`bg-paper`, `text-ink`, `border-line`,
+`bg-navy`…). The shadcn/ui names (`--primary`, `--background`, `--border`…)
+point at these tokens, so `components/ui` follows a theme too.
+
+Adding a colour: put it in `app/globals.css`, in `COLOUR_TOKENS` in
+`themes/types.ts`, and in `themes/paper.ts`. `npx vitest run themes` checks the
+three agree. Never hard-code hex in a component. (Exceptions on purpose: the
+postcard artwork and editor, which print on white card, and the Design panel's
+own fixed styling.)
+
+The two maps read the tokens too. The homepage map (`MonthMap.tsx`) follows
+live changes; the signed-in map (`LeadsMap.tsx`, MapLibre) picks them up when
+the page reloads.
+
+## Quick edit map: to change X, open Y
 
 | To change… | Open |
 |---|---|
-| Any brand colour, theme, dark mode | `app/globals.css` |
-| Homepage (hero, sections, copy) | `app/page.tsx`, `components/marketing/` |
-| Left sidebar / top nav | `components/layout/Sidebar.tsx` |
-| Footer | `components/layout/SiteFooter.tsx` |
-| "Subscription issue" banner | `components/layout/SubscriptionBanner.tsx` |
-| Leads table (columns, tabs, buttons, send modal) | `components/leads/LeadsTable.tsx` |
-| "Add address" popup | `components/leads/AddAddressModal.tsx` |
-| Dashboard cards + activity feed | `app/(portal)/dashboard/page.tsx`, `components/dashboard/RecentActivity.tsx` |
-| Postcard tracking table | `app/(portal)/postcards/page.tsx` |
-| Postcard design / upload / preview screens | `components/postcards/` |
-| Settings form | `app/(portal)/settings/page.tsx` |
-| Account page | `app/(portal)/account/page.tsx` |
-| Login / signup / reset pages | `app/(auth)/*/page.tsx` |
-| Houses-sold public page | `app/houses-sold/page.tsx` |
-| Opt-out public page | `app/opt-out/page.tsx` |
-| Confirmation / password-reset emails | `lib/email/resend.ts` |
-| Base button / card / input styles | `components/ui/` |
+| Colours, fonts, corners, heading weight | a theme in `themes/` (or `app/globals.css` for Paper's defaults) |
+| Homepage sections, copy | `app/page.tsx`, `components/marketing/home/home.module.css` |
+| Homepage hero word roller | `components/marketing/home/TradeRoller.tsx` |
+| Homepage map animation | `components/marketing/home/MonthMap.tsx` |
+| Homepage demo loop (the app mock) | `components/marketing/home/DemoLoop.tsx`, `demo.module.css` |
+| "Try it yourself" postcode box | `components/marketing/home/TryIt.tsx` |
+| Logo | `components/brand/Logo.tsx` |
+| Public top bar, footer | `components/layout/PublicNav.tsx`, `SiteFooter.tsx` |
+| Help, privacy, opt-out, houses-sold pages | `app/help`, `app/privacy`, `app/opt-out`, `app/houses-sold`, styled by `components/layout/public.module.css` |
+| Sign-in and sign-up pages (look only) | `app/(auth)/auth.module.css` |
+| Signed-in top bar | `components/portal/AppBar.tsx`, `appbar.module.css` |
+| Signed-in page headers and buttons | `components/portal/page-chrome.module.css` |
+| Home (list + map + filters) | `components/portal/home/HomeClient.tsx`, `Picker.tsx`, `LeadsMap.tsx`, `home.module.css` |
+| Designs (postcard designs) | `app/(portal)/postcards/design/page.tsx`, `components/postcards/` |
+| Tracking (sent cards, in batches) | `components/portal/tracking/TrackingBatches.tsx`, `tracking.module.css` |
+| Account | `components/portal/account/*`, `account.module.css` |
+| Notifications | `components/portal/notifications/*` |
+| Buttons, inputs, dialogs, toasts | `components/ui/` |
+| Emails | `lib/email/resend.ts` (wording only) |
 
-## Colours — change them in ONE place
+Old pages that now redirect: `/leads` → Home (`/dashboard`), `/settings` and
+`/billing` → Account. `components/layout/Sidebar.tsx` and
+`components/leads/LeadsTable.tsx` belong to the old site and aren't shown.
 
-All brand colours are CSS variables in `app/globals.css` under `@theme`. Change
-the value there and it updates everywhere the token is used. Don't hardcode hex
-in components — use the token classes (`bg-brand`, `text-brand`, etc.).
+## Pages and how to see them
 
-| Token | Value | Used for |
-|---|---|---|
-| `--color-brand` | `#0f1f3d` deep navy | navbar, primary buttons, dark sections |
-| `--color-brand-dark` | `#0a1733` | hover/darker navy |
-| `--color-brand-light` | `#e8ecf4` | tints, subtle backgrounds |
-| `--color-brand-border` | `#c7d0e3` | borders on light navy |
-| `--color-brand-accent` | `#93c5fd` | highlighted hero text |
-| `--color-signal` | `#6ee7b7` | map pins, active dots, pricing ticks |
+**Public, no login:** `/`, `/help`, `/houses-sold`, `/opt-out`, `/privacy`,
+`/login`, `/signup`, `/forgot-password`.
 
-shadcn/ui tokens (`--primary`, `--background`, `--foreground`, `--border`, `--muted`,
-etc.) are also in `app/globals.css`, defined for light mode under `:root` and for
-dark mode under `.dark`. If you add a colour, set it in both.
+**Signed in:** Home `/dashboard`, Designs `/postcards/design`, Tracking
+`/postcards`, Account `/account`, `/notifications`. On a preview, log in with
+your own account. Previews use the live database and live payment and printing
+keys, so don't send or pay from one.
 
-Small known inconsistency (easy to tidy): the "Send" buttons use raw `blue-500`
-and a couple of modals use `blue-900` instead of a token. If you want a single
-"action" colour you can control globally, ask for these to be moved to a token.
+**Admin** (`/admin`) isn't design work.
 
-## Type, spacing, components
+## Rules of thumb
 
-- **UI kit:** shadcn/ui primitives live in `components/ui/` — `Button`, `Card`,
-  `Input`, `Badge`, `Checkbox`, `Label`, `sonner` (toasts). Reuse these; match
-  existing usage rather than inventing new patterns.
-- **Icons:** `lucide-react`.
-- **Fonts:** the system/geist stack set in `app/layout.tsx` + `globals.css`.
-- **Dark mode:** wired via `next-themes`. Check both themes for new colours.
-- **Responsive:** used on phones — always check ~390px. Tables scroll, rows
-  stack. Nothing should overflow horizontally.
-
-## Where the pieces live
-
-- `components/marketing/` — homepage hero pieces (`HeroBackground`, `HeroTradeHeadline`).
-- `components/layout/` — `Sidebar`, `SiteFooter`, `SubscriptionBanner`.
-- `components/leads/` — `LeadsTable` (the big leads screen), `AddAddressModal`.
-- `components/postcards/` — the design/upload/preview flow (`DesignOptionChooser`,
-  `SvgTemplateEditor`, `UploadCustomDesign`, `CustomDesignBrief`, `DesignLibrary`,
-  `PostcardPreview`, `CancelOrderButton`), plus the shared send flow (`SendFlow`) and Tracking's
-  statuses panel (`StatusGuide`).
-- `components/dashboard/RecentActivity.tsx` — the dashboard activity feed.
-
-## Pages, and how to preview each
-
-**Public — no login needed (easiest to design):**
-`/` (homepage), `/houses-sold`, `/opt-out`, `/privacy`, `/login`, `/signup`,
-`/forgot-password`, `/reset-password`. Just open them on the Vercel PR preview.
-
-**Portal — needs a logged-in account (and usually an active subscription):**
-`/dashboard`, `/leads`, `/postcards`, `/postcards/design`, `/settings`,
-`/account`, `/notifications`. To see these on a preview you need to log in with a
-demo account — ask Benjy for the demo login. Restyle the layout and components;
-don't change the send/billing logic (see `/CLAUDE.md`).
-
-**Admin:** `/admin` is password-gated and not part of design work.
-
-## Working loop
-
-Edit → the PR's Vercel preview updates → look at it on desktop and ~390px → tweak
-by replying → merge when it looks right. Ask your Claude to screenshot the
-preview so it can check its own visual changes.
+- Phones matter: check 390px wide (Design panel → Phone view). Nothing should
+  overflow sideways.
+- Icons: `lucide-react`.
+- Photos on marketing pages only, never in the signed-in app.
+- No pill badges, no rows of big stat numbers, plain UK English copy.

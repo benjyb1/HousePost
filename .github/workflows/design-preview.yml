@@ -1,0 +1,30 @@
+name: Design preview
+
+# Keeps the `design` branch identical to `main`. Vercel builds every branch as
+# a preview, so this gives one link that never changes, always shows the live
+# code, and carries the Design panel (which production never shows):
+#   https://freddie-postmate-git-design-benjaminbream-4502s-projects.vercel.app
+# Don't commit to `design`: it is overwritten on every push to main.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: design-preview
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Point design at main
+        run: git push --force origin HEAD:refs/heads/design

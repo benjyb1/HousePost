@@ -111,7 +111,7 @@
   min-height: clamp(560px, 46vw, 700px);
   color: #fff;
   overflow: hidden;
-  background: var(--color-navy);
+  background: var(--color-band);
 }
 .heroPhoto {
   object-fit: cover;
@@ -121,8 +121,8 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(8, 16, 32, 0.8) 0%, rgba(8, 16, 32, 0.62) 38%, rgba(8, 16, 32, 0.18) 72%, rgba(8, 16, 32, 0.05) 100%),
-    linear-gradient(0deg, rgba(8, 16, 32, 0.38) 0%, rgba(8, 16, 32, 0) 42%);
+    linear-gradient(90deg, rgb(var(--scrim-rgb) / 0.8) 0%, rgb(var(--scrim-rgb) / 0.62) 38%, rgb(var(--scrim-rgb) / 0.18) 72%, rgb(var(--scrim-rgb) / 0.05) 100%),
+    linear-gradient(0deg, rgb(var(--scrim-rgb) / 0.38) 0%, rgb(var(--scrim-rgb) / 0) 42%);
 }
 .heroBody {
   position: relative;
@@ -134,7 +134,8 @@
 }
 .strap {
   margin: 0;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-weight: var(--heading-weight);
   font-size: clamp(44px, 7.6vw, 118px);
   line-height: 1.04;
   letter-spacing: -0.03em;
@@ -198,7 +199,7 @@
 
 /* shared section type */
 .secH {
-  font: 600 clamp(32px, 3.4vw, 48px)/1.06 var(--font-sans);
+  font: var(--heading-weight) clamp(32px, 3.4vw, 48px)/1.06 var(--font-display);
   letter-spacing: -0.025em;
   margin: 0;
 }
@@ -221,10 +222,10 @@
 .anim {
   position: relative;
   aspect-ratio: 3 / 2;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--round));
   overflow: hidden;
-  background: #fcfbf7;
-  box-shadow: 0 0 0 1px var(--color-line), 0 22px 44px -28px rgba(58, 42, 20, 0.45);
+  background: var(--color-map-ground);
+  box-shadow: 0 0 0 1px var(--color-line), 0 22px 44px -28px rgb(var(--shadow-rgb) / 0.45);
 }
 .anim svg {
   position: absolute;
@@ -248,7 +249,7 @@
   font: 600 13px/1 var(--font-sans);
   color: var(--color-ink);
   background: var(--color-paper-hi);
-  border-radius: 3px;
+  border-radius: calc(3px * var(--round));
   padding: 8px 12px;
   box-shadow: 0 0 0 1px var(--color-line);
   opacity: 0;
@@ -258,8 +259,8 @@
 .pricing {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  background: var(--color-navy);
-  color: var(--color-paper);
+  background: var(--color-band);
+  color: var(--color-on-band);
 }
 .pricingPhoto {
   position: relative;
@@ -276,7 +277,7 @@
   justify-content: center;
 }
 .price {
-  font: 600 clamp(56px, 6.6vw, 100px)/1 var(--font-sans);
+  font: var(--heading-weight) clamp(56px, 6.6vw, 100px)/1 var(--font-display);
   letter-spacing: -0.035em;
   margin: 0;
 }
@@ -284,7 +285,7 @@
   margin: 24px 0 0;
   font-size: 19px;
   line-height: 1.5;
-  color: #d8deea;
+  color: var(--color-on-navy-2);
   max-width: 25em;
 }
 .ticks {
@@ -372,7 +373,7 @@
   width: min(280px, 100%);
   padding: 0 16px;
   border: 1px solid var(--color-line-2);
-  border-radius: 3px;
+  border-radius: calc(3px * var(--round));
   background: var(--color-paper-hi);
   font: 500 18px/1 var(--font-sans);
   color: var(--color-ink);
@@ -382,12 +383,12 @@
 .tryInput::placeholder {
   text-transform: none;
   letter-spacing: 0;
-  color: #8b918c;
+  color: var(--color-muted);
 }
 .tryErr {
   margin: 12px 0 0;
   font-size: 14px;
-  color: #8a3324;
+  color: var(--color-error);
 }
 .tryOut {
   margin: 32px 0 0;
@@ -418,7 +419,7 @@
   gap: 28px 48px;
 }
 .cta h2 {
-  font: 600 clamp(36px, 4.6vw, 64px)/1.04 var(--font-sans);
+  font: var(--heading-weight) clamp(36px, 4.6vw, 64px)/1.04 var(--font-display);
   letter-spacing: -0.03em;
   margin: 0;
   max-width: 11em;
@@ -524,7 +525,7 @@
     min-height: 0;
   }
   .heroScrim {
-    background: linear-gradient(180deg, rgba(8, 16, 32, 0.74) 0%, rgba(8, 16, 32, 0.58) 55%, rgba(8, 16, 32, 0.78) 100%);
+    background: linear-gradient(180deg, rgb(var(--scrim-rgb) / 0.74) 0%, rgb(var(--scrim-rgb) / 0.58) 55%, rgb(var(--scrim-rgb) / 0.78) 100%);
   }
   .heroBody {
     justify-content: flex-start;

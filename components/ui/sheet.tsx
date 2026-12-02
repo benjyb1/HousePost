@@ -36,7 +36,7 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          "fixed z-50 flex flex-col bg-paper-hi text-ink border-line shadow-[0_16px_36px_-18px_rgba(40,30,15,0.4)] outline-none data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=closed]:animate-out data-[state=closed]:duration-200",
+          "fixed z-50 flex flex-col bg-paper-hi text-ink border-line shadow-[0_16px_36px_-18px_rgb(var(--shadow-rgb)/0.4)] outline-none data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=closed]:animate-out data-[state=closed]:duration-200",
           // Phones: a bottom sheet.
           "max-sm:inset-x-0 max-sm:bottom-0 max-sm:max-h-[85dvh] max-sm:rounded-t-lg max-sm:border-t max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=closed]:slide-out-to-bottom",
           // Larger screens: a panel from the right.

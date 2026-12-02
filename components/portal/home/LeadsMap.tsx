@@ -30,11 +30,20 @@ type Props = {
   6.x loads its worker from a separate file that Next doesn't copy (blank map).
 */
 const STYLE = 'https://tiles.openfreemap.org/styles/positron'
-const NAVY = '#0f1f3d'
-const INK = '#1c2420'
-const ORANGE = '#ff7614'
-const ORANGE_DEEP = '#e0620a'
-const LINE_2 = '#cfc4b1'
+// MapLibre paints on a canvas, so it needs real colour values rather than CSS
+// variables. These read the theme tokens from app/globals.css when the map
+// loads, so a theme in themes/ repaints the map after a reload.
+function tok(name: string, fallback: string) {
+  if (typeof window === 'undefined') return fallback
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
+}
+const NAVY = () => tok('--color-navy', '#0f1f3d')
+const INK = () => tok('--color-ink', '#1c2420')
+const ORANGE = () => tok('--color-orange', '#ff7614')
+const ORANGE_DEEP = () => tok('--color-orange-deep', '#e0620a')
+const LINE_2 = () => tok('--color-line-2', '#cfc4b1')
+const CARD = () => tok('--color-paper-hi', '#ffffff')
+const LOCKED = () => tok('--color-oat-deep', '#d6d1c6')
 const TAG_ZOOM = 13.5
 
 function circle(lat: number, lng: number, miles: number, steps = 72): [number, number][] {
@@ -124,8 +133,8 @@ export default function LeadsMap({ leads, selected, locked, hot, office, radius,
       pin.setAttribute('aria-hidden', 'true')
       pin.innerHTML =
         `<svg class="${styles.pin}" viewBox="-19 -53 38 57"><ellipse cx="0" cy="0" rx="11" ry="3.5" fill="#1b2333" opacity=".18"/>` +
-        `<path d="M0 0 C-4 -9 -18 -20 -18 -34 A18 18 0 0 1 18 -34 C18 -20 4 -9 0 0 Z" fill="${NAVY}"/>` +
-        `<text x="0" y="-29.5" text-anchor="middle" fill="#fff" font-size="12" font-weight="700" font-family="var(--font-sans)">You</text></svg>`
+        `<path d="M0 0 C-4 -9 -18 -20 -18 -34 A18 18 0 0 1 18 -34 C18 -20 4 -9 0 0 Z" fill="${NAVY()}"/>` +
+        `<text x="0" y="-29.5" text-anchor="middle" fill="${CARD()}" font-size="12" font-weight="700" font-family="var(--font-sans)">You</text></svg>`
       new maplibregl.Marker({ element: pin, anchor: 'bottom', offset: [0, 4] }).setLngLat([office.lng, office.lat]).addTo(map)
     }
 
@@ -137,8 +146,8 @@ export default function LeadsMap({ leads, selected, locked, hot, office, radius,
     hotRef.current.marker = new maplibregl.Marker({ element: hotEl, anchor: 'bottom', offset: [0, -10] })
 
     map.on('load', () => {
-      const plain = tagImage('#ffffff', LINE_2)
-      const picked = tagImage(ORANGE, ORANGE_DEEP)
+      const plain = tagImage(CARD(), LINE_2())
+      const picked = tagImage(ORANGE(), ORANGE_DEEP())
       map.addImage('hp-tag', plain.data, plain.options)
       map.addImage('hp-tag-on', picked.data, picked.options)
       map.addSource('homes', { type: 'geojson', data: dataRef.current })
@@ -155,8 +164,8 @@ export default function LeadsMap({ leads, selected, locked, hot, office, radius,
             13, ['case', ['boolean', ['feature-state', 'hot'], false], 8, 5],
             16, ['case', ['boolean', ['feature-state', 'hot'], false], 10, 7],
           ],
-          'circle-color': ['case', ['==', ['get', 'sel'], 1], ORANGE, ['==', ['get', 'locked'], 1], '#d6d1c6', '#ffffff'],
-          'circle-stroke-color': ['case', ['boolean', ['feature-state', 'hot'], false], INK, ['==', ['get', 'sel'], 1], ORANGE_DEEP, NAVY],
+          'circle-color': ['case', ['==', ['get', 'sel'], 1], ORANGE(), ['==', ['get', 'locked'], 1], LOCKED(), CARD()],
+          'circle-stroke-color': ['case', ['boolean', ['feature-state', 'hot'], false], INK(), ['==', ['get', 'sel'], 1], ORANGE_DEEP(), NAVY()],
           'circle-stroke-width': ['case', ['boolean', ['feature-state', 'hot'], false], 2.5, 1.5],
         },
       })
@@ -178,7 +187,7 @@ export default function LeadsMap({ leads, selected, locked, hot, office, radius,
           'symbol-sort-key': ['case', ['==', ['get', 'sel'], 1], 0, 1],
           'text-padding': 2,
         },
-        paint: { 'text-color': INK },
+        paint: { 'text-color': INK() },
       })
       readyRef.current = true
 
@@ -228,8 +237,8 @@ export default function LeadsMap({ leads, selected, locked, hot, office, radius,
       else {
         map.addSource('patch', { type: 'geojson', data })
         const before = map.getLayer('homes-hit') ? 'homes-hit' : undefined
-        map.addLayer({ id: 'patch-fill', type: 'fill', source: 'patch', paint: { 'fill-color': NAVY, 'fill-opacity': 0.04 } }, before)
-        map.addLayer({ id: 'patch-line', type: 'line', source: 'patch', paint: { 'line-color': NAVY, 'line-opacity': 0.4, 'line-width': 1.5, 'line-dasharray': [3, 3] } }, before)
+        map.addLayer({ id: 'patch-fill', type: 'fill', source: 'patch', paint: { 'fill-color': NAVY(), 'fill-opacity': 0.04 } }, before)
+        map.addLayer({ id: 'patch-line', type: 'line', source: 'patch', paint: { 'line-color': NAVY(), 'line-opacity': 0.4, 'line-width': 1.5, 'line-dasharray': [3, 3] } }, before)
       }
       map.fitBounds(circleBounds(office.lat, office.lng, radius), { padding: 28, duration: 0 })
     }

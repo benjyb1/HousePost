@@ -139,8 +139,8 @@ export function DemoLoop() {
       <div className={s.ds} ref={stageRef} aria-hidden="true">
         <div className={s.bar}>
           <svg viewBox="0 0 3000 3000">
-            <path fill="#132251" fillRule="evenodd" d={HOUSE_OUTLINE} />
-            <path fill="#132251" fillRule="evenodd" d={HOUSE_WINDOW} />
+            <path style={{ fill: 'var(--color-logo)' }} fillRule="evenodd" d={HOUSE_OUTLINE} />
+            <path style={{ fill: 'var(--color-logo)' }} fillRule="evenodd" d={HOUSE_WINDOW} />
           </svg>
           Housepost
           <div className={s.tabs}>

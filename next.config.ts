@@ -4,9 +4,13 @@ import type { NextConfig } from 'next'
 // MapLibre and Next's own inline scripts would need testing against one first.
 // frame-ancestors is the one CSP rule here, and it only stops other sites
 // putting our pages in a frame (clickjacking), like X-Frame-Options.
+//
+// On preview links and in dev the site may frame itself, for the Design
+// panel's phone view (components/design-panel). Production stays DENY.
+const framesSelf = process.env.VERCEL_ENV === 'preview' || process.env.NODE_ENV === 'development'
 const securityHeaders = [
-  { key: 'X-Frame-Options', value: 'DENY' },
-  { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+  { key: 'X-Frame-Options', value: framesSelf ? 'SAMEORIGIN' : 'DENY' },
+  { key: 'Content-Security-Policy', value: framesSelf ? "frame-ancestors 'self'" : "frame-ancestors 'none'" },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   {
