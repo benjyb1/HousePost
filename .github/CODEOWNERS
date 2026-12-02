@@ -1,0 +1,18 @@
+# Benjy reviews every pull request into main (the main ruleset requires a
+# code-owner approval). Freddie and his Claude can open pull requests and get
+# preview links; Benjy approves and merges.
+*                           @benjyb1
+
+# Listed on their own so it's clear these are Benjy's even if the rule above is
+# ever relaxed for design work: money, delivery, sign-in, data and compliance.
+/app/api/                   @benjyb1
+/app/(auth)/                @benjyb1
+/app/auth/                  @benjyb1
+/lib/stripe/                @benjyb1
+/lib/postcards/             @benjyb1
+/lib/leads/                 @benjyb1
+/lib/supabase/              @benjyb1
+/proxy.ts                   @benjyb1
+/supabase/                  @benjyb1
+/.github/                   @benjyb1
+/themes/index.ts            @benjyb1

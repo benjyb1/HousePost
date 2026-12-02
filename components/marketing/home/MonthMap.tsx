@@ -24,9 +24,12 @@ const END1 = 20200
 const FLIGHT = 950
 const GAP = 350
 const HOUSE = 'M-17 1 L0 -16 L17 1 V17 H-17 Z'
-const ORANGE = '#ff7614'
-const ORANGE_DEEP = '#e0620a'
-const NAVY = '#0f1f3d'
+// Colours come from the theme tokens in app/globals.css, so a theme in themes/
+// repaints this map too. svgEl sets var() colours as styles (SVG attributes
+// don't read CSS variables reliably).
+const ORANGE = 'var(--color-orange)'
+const ORANGE_DEEP = 'var(--color-orange-deep)'
+const NAVY = 'var(--color-navy)'
 
 type Home = { x: number; y: number; p: string; t: 0 | 1 }
 const MONTHS: { start: number; send: number; resolve: number; tagsOff: number; homes: Home[] }[] = [
@@ -49,7 +52,11 @@ const tf = (x: number, y: number, s = 1, r = 0) => `translate(${fx(x)}px, ${fx(y
 
 function svgEl(parent: Element, tag: string, attrs: Record<string, string | number> = {}, html?: string) {
   const n = document.createElementNS(NS, tag)
-  for (const k in attrs) n.setAttribute(k, String(attrs[k]))
+  for (const k in attrs) {
+    const v = String(attrs[k])
+    if ((k === 'fill' || k === 'stroke') && v.startsWith('var(')) (n as SVGElement).style.setProperty(k, v)
+    else n.setAttribute(k, v)
+  }
   if (html != null) n.innerHTML = html
   parent.appendChild(n)
   return n
@@ -66,7 +73,7 @@ function seeded(seed: number) {
 /** A quiet street-map base: blocks, a park and one main road, slightly turned. */
 export function drawStreetMap(svg: SVGSVGElement, w: number, h: number, seed: number) {
   const rand = seeded(seed)
-  svgEl(svg, 'rect', { width: w, height: h, fill: '#fcfbf7' })
+  svgEl(svg, 'rect', { width: w, height: h, fill: 'var(--color-map-ground)' })
   const g = svgEl(svg, 'g', { transform: `rotate(-8 ${w / 2} ${h / 2})` })
   const xs: number[] = []
   const ys: number[] = []
@@ -81,33 +88,33 @@ export function drawStreetMap(svg: SVGSVGElement, w: number, h: number, seed: nu
       const bw = xs[i + 1] - xs[i] - 16
       const bh = ys[j + 1] - ys[j] - 16
       if ((i === px || i === px + 1) && j === py) {
-        svgEl(g, 'rect', { x: x0, y: y0, width: bw, height: bh, rx: 6, fill: '#d9e8cb' })
+        svgEl(g, 'rect', { x: x0, y: y0, width: bw, height: bh, rx: 6, fill: 'var(--color-map-park)' })
         for (let k = 0; k < 8; k++) {
-          svgEl(g, 'circle', { cx: fx(x0 + 10 + rand() * (bw - 20)), cy: fx(y0 + 10 + rand() * (bh - 20)), r: fx(3.5 + rand() * 2.5), fill: '#c6dcb3' })
+          svgEl(g, 'circle', { cx: fx(x0 + 10 + rand() * (bw - 20)), cy: fx(y0 + 10 + rand() * (bh - 20)), r: fx(3.5 + rand() * 2.5), fill: 'var(--color-map-tree)' })
         }
         continue
       }
-      svgEl(g, 'rect', { x: x0, y: y0, width: bw, height: bh, rx: 5, fill: '#eeebe3' })
+      svgEl(g, 'rect', { x: x0, y: y0, width: bw, height: bh, rx: 5, fill: 'var(--color-map-block)' })
       const fw = 13
       const fh = 10
       const step = 19
       const n = Math.floor((bw - 6) / step)
       const off = (bw - (n * step - (step - fw))) / 2
       for (let q = 0; q < n; q++) {
-        svgEl(g, 'rect', { x: fx(x0 + off + q * step), y: y0 + 5, width: fw, height: fh, rx: 1.5, fill: '#e3dfd5' })
-        svgEl(g, 'rect', { x: fx(x0 + off + q * step), y: y0 + bh - 5 - fh, width: fw, height: fh, rx: 1.5, fill: '#e3dfd5' })
+        svgEl(g, 'rect', { x: fx(x0 + off + q * step), y: y0 + 5, width: fw, height: fh, rx: 1.5, fill: 'var(--color-map-building)' })
+        svgEl(g, 'rect', { x: fx(x0 + off + q * step), y: y0 + bh - 5 - fh, width: fw, height: fh, rx: 1.5, fill: 'var(--color-map-building)' })
       }
     }
   }
   const road = `M -30 ${h * 0.86} C ${w * 0.15} ${h * 0.82}, ${w * 0.27} ${h * 0.69}, ${w * 0.39} ${h * 0.55} S ${w * 0.65} ${h * 0.27}, ${w + 40} ${h * 0.19}`
-  svgEl(svg, 'path', { d: road, fill: 'none', stroke: '#dcc77f', 'stroke-width': 19, 'stroke-linecap': 'round' })
-  svgEl(svg, 'path', { d: road, fill: 'none', stroke: '#f3e2a6', 'stroke-width': 14, 'stroke-linecap': 'round' })
+  svgEl(svg, 'path', { d: road, fill: 'none', stroke: 'var(--color-map-road-edge)', 'stroke-width': 19, 'stroke-linecap': 'round' })
+  svgEl(svg, 'path', { d: road, fill: 'none', stroke: 'var(--color-map-road)', 'stroke-width': 14, 'stroke-linecap': 'round' })
 }
 
 export const OFFICE_PIN =
   '<ellipse cx="0" cy="0" rx="12" ry="4" fill="#1b2333" opacity=".18"/>' +
-  `<path d="M0 0 C-4 -9 -18 -20 -18 -34 A18 18 0 0 1 18 -34 C18 -20 4 -9 0 0 Z" fill="${NAVY}"/>` +
-  '<text x="0" y="-29.5" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="700">You</text>'
+  `<path d="M0 0 C-4 -9 -18 -20 -18 -34 A18 18 0 0 1 18 -34 C18 -20 4 -9 0 0 Z" style="fill:${NAVY}"/>` +
+  '<text x="0" y="-29.5" text-anchor="middle" style="fill:var(--color-paper-hi)" font-size="12.5" font-weight="700">You</text>'
 
 // easeInOutCubic, sampled for the card's flight
 function cubic(x1: number, y1: number, x2: number, y2: number) {
@@ -179,8 +186,8 @@ export function MonthMap() {
 
         // the home: a flat grey base, a black outline while it's new, orange once targeted
         const g = svgEl(homesL, 'g')
-        svgEl(g, 'path', { d: HOUSE, fill: '#cbc5b8', 'stroke-linejoin': 'round' })
-        const outline = svgEl(g, 'path', { d: HOUSE, fill: 'none', stroke: '#1c2420', 'stroke-width': 2.6, 'stroke-linejoin': 'round' })
+        svgEl(g, 'path', { d: HOUSE, fill: 'var(--color-map-house)', 'stroke-linejoin': 'round' })
+        const outline = svgEl(g, 'path', { d: HOUSE, fill: 'none', stroke: 'var(--color-ink)', 'stroke-width': 2.6, 'stroke-linejoin': 'round' })
         const orange = svgEl(g, 'path', { d: HOUSE, fill: ORANGE, stroke: ORANGE_DEEP, 'stroke-width': 1.4, 'stroke-linejoin': 'round' })
         const hid = { opacity: 0, transform: tf(h.x, h.y + 8, 0.7) }
         const up = { opacity: 1, transform: tf(h.x, h.y, 1) }
@@ -193,8 +200,8 @@ export function MonthMap() {
         // its price, shown while the month is open
         const tw = h.p.length * 8 + 20
         const tag = svgEl(tagL, 'g', {},
-          `<rect x="${fx(-tw / 2)}" y="-52" width="${fx(tw)}" height="24" rx="4" fill="#fff" stroke="#cfc4b1"/>` +
-          `<text x="0" y="-35.5" text-anchor="middle" font-size="13" font-weight="600" fill="#1c2420">${h.p}</text>`)
+          `<rect x="${fx(-tw / 2)}" y="-52" width="${fx(tw)}" height="24" rx="4" style="fill:var(--color-paper-hi);stroke:var(--color-line-2)"/>` +
+          `<text x="0" y="-35.5" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--color-ink)">${h.p}</text>`)
         const th = { opacity: 0, transform: tf(h.x, h.y + 6, 0.9) }
         const ts = { opacity: 1, transform: tf(h.x, h.y, 1) }
         loop(tag, [[0, th], [a + 120, th, EO], [a + 480, ts], [m.tagsOff, ts], [m.tagsOff + 400, { opacity: 0, transform: tf(h.x, h.y, 1) }], [m.tagsOff + 420, th]])

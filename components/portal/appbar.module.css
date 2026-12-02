@@ -24,15 +24,15 @@
   color: var(--color-ink-2);
   text-decoration: none;
   padding: 11px 14px;
-  border-radius: 6px;
+  border-radius: calc(6px * var(--round));
   white-space: nowrap;
 }
 .nav a:hover {
   color: var(--color-ink);
-  background: #f3eee5;
+  background: var(--color-paper-soft);
 }
 .nav a[aria-current='page'] {
-  background: #efe7d9;
+  background: var(--color-paper-mid);
   color: var(--color-ink);
 }
 .end {
@@ -51,7 +51,7 @@
   position: relative;
 }
 .icon:hover {
-  background: #f1ebe0;
+  background: var(--color-paper-mid);
 }
 .icon svg {
   width: 20px;
@@ -76,7 +76,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #e2d5bd;
+  background: var(--color-oat-deep);
   color: var(--color-ink);
   font: 600 13px/1 var(--font-sans);
   border: 0;
@@ -97,9 +97,9 @@
   min-width: 180px;
   background: var(--color-paper-hi);
   border: 1px solid var(--color-line);
-  border-radius: 8px;
+  border-radius: calc(8px * var(--round));
   padding: 6px;
-  box-shadow: 0 16px 36px -18px rgba(40, 30, 15, 0.4);
+  box-shadow: 0 16px 36px -18px rgb(var(--shadow-rgb) / 0.4);
   display: grid;
 }
 .menu a,
@@ -109,7 +109,7 @@
   padding: 10px 12px;
   border: 0;
   background: none;
-  border-radius: 5px;
+  border-radius: calc(5px * var(--round));
   font: 500 14px/1.2 var(--font-sans);
   color: var(--color-ink);
   text-decoration: none;
@@ -117,7 +117,7 @@
 }
 .menu a:hover,
 .menu button:hover {
-  background: #f3eee5;
+  background: var(--color-paper-soft);
 }
 @media (max-width: 979px) {
   .in {

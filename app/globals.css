@@ -9,9 +9,9 @@
      #0f1f3d  deep navy   — primary (navbar, buttons, dark backgrounds)
      #93c5fd  blue-300    — accent (highlighted hero text)
      #6ee7b7  emerald-300 — signal (pins, active dots, pricing ticks) */
-  --color-brand: #0f1f3d;
-  --color-brand-dark: #0a1733;
-  --color-brand-light: #e8ecf4;
+  --color-brand: var(--color-navy);
+  --color-brand-dark: var(--color-navy-hi);
+  --color-brand-light: var(--color-navy-tint);
   --color-brand-border: #c7d0e3;
   --color-brand-accent: #93c5fd;
   --color-signal: #6ee7b7;
@@ -34,12 +34,37 @@
   --color-orange: #ff7614;
   --color-orange-deep: #e0620a;
   --color-orange-tint: #fff0e3;
+
+  /* Every colour the site uses is a token above or below, so a theme in
+     themes/ can repaint the whole site. Don't hard-code hex in components. */
+  --color-paper-mid: #f1ebe0;   /* hover and tab backgrounds */
+  --color-oat-deep: #d9cfbd;    /* pressed tabs, handles, dividers on oat */
+  --color-paper-soft: #f3eee5;  /* light hover on paper */
+  --color-ink-3: #b3ab9d;       /* faint text: placeholders, empty states */
+  --color-muted: #8b918c;       /* quiet grey text, checkbox edges */
+  --color-line-3: #b9ad97;      /* darker line on hover */
+  --color-button-off: #e4ded2;  /* disabled buttons */
+  --color-error: #8a3324;       /* error and problem text */
+  --color-on-navy-2: #d8deea;   /* second-level text on navy */
+  --color-band: #0f1f3d;        /* big dark sections: hero, pricing (navy in Paper) */
+  --color-on-band: #f6f4ef;     /* text on those sections */
+  --color-track-0: #d2d9e7;     /* tracking progress, lightest to darkest */
+  --color-track-1: #9eaccb;
+  --color-track-2: #536a96;
+  --color-map-ground: #fcfbf7;  /* the drawn map on the homepage */
+  --color-map-block: #eeebe3;
+  --color-map-building: #e3dfd5;
+  --color-map-park: #d9e8cb;
+  --color-map-tree: #c6dcb3;
+  --color-map-road: #f3e2a6;
+  --color-map-road-edge: #dcc77f;
+  --color-map-house: #cbc5b8;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
   --font-mono: var(--font-geist-mono);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -80,25 +105,36 @@
 }
 
 :root {
-  --radius: 0.5rem;
-  --background: #f6f4ef;
-  --foreground: #1c2420;
-  --card: #fdfcf9;
-  --card-foreground: #1c2420;
-  --popover: #fdfcf9;
-  --popover-foreground: #1c2420;
-  --primary: #0f1f3d;
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: #efe7da;
-  --secondary-foreground: #1c2420;
-  --muted: #efe7da;
-  --muted-foreground: #535c57;
-  --accent: #f1ebe0;
-  --accent-foreground: #1c2420;
+  /* Shape and type. Themes in themes/ override these.
+     --round scales every corner on the site: 0 square, 1 as now, 2 softer. */
+  --round: 1;
+  --heading-weight: 600;
+  --font-body: var(--font-hanken);
+  --font-display: var(--font-body);
+  /* Shadows and photo overlays, as "r g b" so each use sets its own opacity. */
+  --shadow-rgb: 40 30 15;
+  --scrim-rgb: 8 16 32;
+
+  /* shadcn/ui names, pointed at the Paper tokens so a theme reaches them too. */
+  --radius: calc(0.5rem * var(--round));
+  --background: var(--color-paper);
+  --foreground: var(--color-ink);
+  --card: var(--color-paper-hi);
+  --card-foreground: var(--color-ink);
+  --popover: var(--color-paper-hi);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-navy);
+  --primary-foreground: var(--color-paper-hi);
+  --secondary: var(--color-paper-mid);
+  --secondary-foreground: var(--color-ink);
+  --muted: var(--color-paper-mid);
+  --muted-foreground: var(--color-ink-2);
+  --accent: var(--color-paper-mid);
+  --accent-foreground: var(--color-ink);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: #e3dacb;
-  --input: #cfc4b1;
-  --ring: #0f1f3d;
+  --border: var(--color-line);
+  --input: var(--color-line-2);
+  --ring: var(--color-navy);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -106,7 +142,7 @@
   --chart-5: oklch(0.769 0.188 70.08);
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: #0f1f3d;
+  --sidebar-primary: var(--color-navy);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.97 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
@@ -154,6 +190,10 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* Headings take the theme's heading font (Paper: the same as the text). */
+  h1, h2, h3 {
+    font-family: var(--font-display);
   }
 }
 

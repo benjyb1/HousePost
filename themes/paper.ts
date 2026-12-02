@@ -1,0 +1,55 @@
+import type { Theme } from './types'
+
+/**
+ * Paper: the live look since 23 Nov 2026. These values must match the
+ * defaults in app/globals.css (a test checks), because Paper is what the site
+ * shows when no other theme is switched on.
+ */
+export const paper: Theme = {
+  id: 'paper',
+  name: 'Paper',
+  note: 'Warm off-white, navy, orange only for targeted homes.',
+  colours: {
+    paper: '#f6f4ef',
+    'paper-hi': '#fdfcf9',
+    'paper-soft': '#f3eee5',
+    'paper-mid': '#f1ebe0',
+    linen: '#eeeae2',
+    oat: '#e6dcca',
+    'oat-deep': '#d9cfbd',
+    line: '#e3dacb',
+    'line-2': '#cfc4b1',
+    'line-3': '#b9ad97',
+    ink: '#1c2420',
+    'ink-2': '#535c57',
+    'ink-3': '#b3ab9d',
+    muted: '#8b918c',
+    error: '#8a3324',
+    navy: '#0f1f3d',
+    'navy-hi': '#0a1630',
+    'navy-tint': '#e4e9f2',
+    'navy-ink': '#13284f',
+    'on-navy-2': '#d8deea',
+    logo: '#132251',
+    band: '#0f1f3d',
+    'on-band': '#f6f4ef',
+    orange: '#ff7614',
+    'orange-deep': '#e0620a',
+    'orange-tint': '#fff0e3',
+    'button-off': '#e4ded2',
+    'track-0': '#d2d9e7',
+    'track-1': '#9eaccb',
+    'track-2': '#536a96',
+    'map-ground': '#fcfbf7',
+    'map-block': '#eeebe3',
+    'map-building': '#e3dfd5',
+    'map-park': '#d9e8cb',
+    'map-tree': '#c6dcb3',
+    'map-road': '#f3e2a6',
+    'map-road-edge': '#dcc77f',
+    'map-house': '#cbc5b8',
+  },
+  fonts: { body: 'Hanken Grotesk', headings: 'Hanken Grotesk' },
+  shape: { corners: 1, headingWeight: 600 },
+  tints: { shadow: '40 30 15', scrim: '8 16 32' },
+}

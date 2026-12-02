@@ -11,7 +11,7 @@
   padding: 0;
   background: var(--color-paper-hi);
   border: 1px solid var(--color-line);
-  border-radius: 8px;
+  border-radius: calc(8px * var(--round));
   overflow: hidden;
 }
 .list li + li {
@@ -27,7 +27,7 @@
   text-decoration: none;
 }
 a.row:hover {
-  background: #f6f1e8;
+  background: var(--color-paper-soft);
 }
 a.row:focus-visible {
   outline: 2px solid var(--color-navy);

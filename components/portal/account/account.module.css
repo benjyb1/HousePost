@@ -112,7 +112,7 @@
   width: 100%;
   padding: 0 12px;
   border: 1px solid var(--color-line-2);
-  border-radius: 6px;
+  border-radius: calc(6px * var(--round));
   background: var(--color-paper-hi);
   /* 16px below 768px so iOS doesn't zoom into the field (as components/ui/input). */
   font: 500 16px/1 var(--font-sans);
@@ -174,7 +174,7 @@
   height: 24px;
   margin: 0;
   border-radius: 999px;
-  background: #d6cdbd;
+  background: var(--color-oat-deep);
   cursor: pointer;
   transition: background-color 0.15s ease;
 }

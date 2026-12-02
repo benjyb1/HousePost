@@ -12,7 +12,7 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default: "bg-navy text-paper [a&]:hover:bg-navy-hi",
-        secondary: "bg-navy-tint text-navy-ink [a&]:hover:bg-[#d8dfeb]",
+        secondary: "bg-navy-tint text-navy-ink [a&]:hover:bg-[color-mix(in_srgb,var(--color-navy-tint),var(--color-navy)_6%)]",
         destructive: "bg-[#f6e7e3] text-[#8a3324] [a&]:hover:bg-[#f0dad4]",
         outline: "border-line-2 text-ink [a&]:hover:bg-accent",
         ghost: "text-ink-2 [a&]:hover:bg-accent [a&]:hover:text-ink",
