@@ -13,7 +13,7 @@ export const night: Theme = {
     ink: '#eceae4', 'ink-2': '#a6afbe', 'ink-3': '#5f6b80', muted: '#7d8799', error: '#f08a76',
     navy: '#efe9dc', 'navy-hi': '#ffffff', 'navy-tint': '#22304b', 'navy-ink': '#c9d4ea', 'on-navy-2': '#b3bdd0', logo: '#efe9dc',
     band: '#1a2945', 'on-band': '#efe9dc',
-    orange: '#ff7a1a', 'orange-deep': '#e0620a', 'orange-tint': '#33241a',
+    orange: '#7bc9ed', 'orange-deep': '#4aa8d6', 'orange-tint': '#14303f',
     'button-off': '#26334b', 'track-0': '#2d3b57', 'track-1': '#5e7097', 'track-2': '#9fb0d0',
     'map-ground': '#111a2c', 'map-block': '#16213a', 'map-building': '#1c2945', 'map-park': '#173226', 'map-tree': '#1f3a2c',
     'map-road': '#2a3955', 'map-road-edge': '#33435f', 'map-house': '#34435e',

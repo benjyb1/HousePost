@@ -274,7 +274,7 @@ export function MonthMap() {
       className={styles.anim}
       ref={boxRef}
       role="img"
-      aria-label="A street map. Each month a handful of newly sold homes appear in grey. A postcard flies from your office to some of them, and those turn orange. The rest stay grey."
+      aria-label="A street map. Each month a handful of newly sold homes appear in grey. A postcard flies from your office to some of them, and those turn blue. The rest stay grey."
     >
       <svg ref={svgRef} viewBox="0 0 720 480" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" />
       <div className={styles.months} aria-hidden="true">

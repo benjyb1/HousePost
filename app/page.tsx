@@ -10,7 +10,7 @@ import { HeroLookup } from '@/components/marketing/home/HeroLookup'
 import styles from '@/components/marketing/home/home.module.css'
 // Static imports give the photos hashed URLs, so browsers and the CDN can
 // cache them for good.
-import letterbox from '@/public/home/letterbox.jpg'
+import doorLilac from '@/public/home/door-lilac.jpg'
 
 // Trade terms live in the title/description so queries like
 // "leads for builders" / "leads for plumbers" have something to match.
@@ -28,8 +28,9 @@ function Tick() {
   )
 }
 
-// Freddie's sections, in his order (22 Nov 2026), in Paper's design language. His
-// "Try it yourself" lookup now lives in the hero (Benjy, 7 Dec 2026).
+// Freddie's sections, in his order of 7 Dec 2026, in Paper's design language:
+// hero (with the homes-sold lookup), how it works, the rolling line, pricing,
+// the renovation stat with the map, sign up.
 export default function HomePage() {
   return (
     <div className={styles.page}>
@@ -44,14 +45,13 @@ export default function HomePage() {
       </nav>
 
       <main>
-        {/* 1. hero: the title on the left, the homes-sold lookup on the right (Benjy picked J, 7 Dec 2026) */}
+        {/* 1. hero: the title on the left, the homes-sold lookup on the right */}
         <section className={styles.hero} aria-labelledby="hero-h">
           <div>
-            <TradeRoller />
             <h1 className={styles.heroH} id="hero-h">
               Target newly <span className={styles.nw}>moved-in</span> homeowners near&nbsp;you.
             </h1>
-            <p className={styles.heroP}>Each month, pick from the homes just sold near you and we post your card to the new owners.</p>
+            <p className={styles.heroP}>Send your postcard to nearby just-sold homes every month.</p>
             <div className={styles.ctaRow}>
               <Link className={`${styles.btn} ${styles.solid}`} href="/signup">Start for £15 a month</Link>
               <a className={styles.textLink} href="#how">See how it works</a>
@@ -60,56 +60,64 @@ export default function HomePage() {
           <HeroLookup />
         </section>
 
-        {/* 2. the animation */}
-        <section className={styles.reel} aria-labelledby="reel-h">
-          <div>
-            <h2 className={styles.secH} id="reel-h">Fresh leads every month</h2>
-            <p className={styles.secP}>New sales near you appear on your map. Pick the ones worth a card and we post it through their door.</p>
-          </div>
-          <MonthMap />
-        </section>
-
-        {/* 3. pricing */}
-        <section className={styles.pricing} id="pricing" aria-labelledby="price-h">
-          <div className={styles.pricingBody}>
-            <h2 className={styles.price} id="price-h">£15 a month</h2>
-            <p>Five postcards included every month, printed and posted. Extra cards are £1.50 each.</p>
-            <ul className={styles.ticks}>
-              <li><Tick />Fresh leads monthly</li>
-              <li><Tick />Cancel anytime</li>
-            </ul>
-            <div className={styles.ctaRow}>
-              <Link className={`${styles.btn} ${styles.solid}`} href="/signup">Start for £15 a month</Link>
-            </div>
-          </div>
-          <div className={styles.pricingPhoto}>
-            <Image src={letterbox} alt="Post pushed through the letterbox of a painted front door" fill sizes="(max-width: 899px) 100vw, 50vw" />
-          </div>
-        </section>
-
-        {/* 4. how it works */}
+        {/* 2. how it works */}
         <section className={styles.how} id="how" aria-labelledby="how-h">
           <DemoLoop />
           <div>
             <h2 className={styles.secH} id="how-h">How it works</h2>
             <ol className={styles.howSteps}>
-              <li><span className={styles.n}>1</span><div><b>Set your patch</b><span className={styles.d}>Your office postcode, how far to look and the kind of homes you want.</span></div></li>
-              <li><span className={styles.n}>2</span><div><b>Pick your homes</b><span className={styles.d}>Fresh leads arrive every month. Tick the ones you want and press send.</span></div></li>
-              <li><span className={styles.n}>3</span><div><b>We post your card</b><span className={styles.d}>Use one of our designs or upload your own. We print it, post it and show you when it lands.</span></div></li>
+              <li><span className={styles.n}>1</span><div><b>Create your postcard</b><span className={styles.d}>Upload your own or use one of our easily customisable designs.</span></div></li>
+              <li><span className={styles.n}>2</span><div><b>Set your patch</b><span className={styles.d}>Enter your postcode, how far you&rsquo;re willing to travel and the types of homes you want to reach.</span></div></li>
+              <li><span className={styles.n}>3</span><div><b>Pick your targets</b><span className={styles.d}>New homeowners appear every month. Just choose the ones you want to target and click send.</span></div></li>
+              <li className={styles.rest}><span className={styles.n} aria-hidden="true" /><div><b>We handle the rest</b><span className={styles.d}>We print and post your card, updating you along the way.</span></div></li>
             </ol>
           </div>
         </section>
 
-        {/* 5. sign up, with the name set very large underneath */}
+        {/* 3. the rolling line, on its own */}
+        <section className={styles.rollSec} aria-label="Who Housepost is for">
+          <TradeRoller />
+        </section>
+
+        {/* 4. pricing, the same width as the rest of the page */}
+        <section className={styles.pricing} id="pricing" aria-labelledby="price-h">
+          <div className={styles.pricingCard}>
+            <div className={styles.pricingBody}>
+              <h2 className={styles.price} id="price-h">£15 a month</h2>
+              <p>Five postcards included every month, printed and posted. Extra cards are £1.50 each.</p>
+              <ul className={styles.ticks}>
+                <li><Tick />Fresh leads monthly</li>
+                <li><Tick />Cancel anytime</li>
+              </ul>
+              <div className={styles.ctaRow}>
+                <Link className={`${styles.btn} ${styles.solid}`} href="/signup">Start for £15 a month</Link>
+              </div>
+            </div>
+            <div className={styles.pricingPhoto}>
+              <Image src={doorLilac} alt="A lilac front door under a fanlight" fill sizes="(max-width: 899px) 100vw, 40vw" />
+            </div>
+          </div>
+        </section>
+
+        {/* 5. why it works: the renovation stat beside the month-by-month map */}
+        <section className={styles.reel} aria-labelledby="reel-h">
+          <div>
+            <h2 className={styles.secH} id="reel-h">Almost half of all homebuyers renovate within 1&nbsp;year</h2>
+            <p className={styles.secP}>Reach them first with our automated postcard campaigns.</p>
+            <p className={styles.srcNote}>Zoopla/Opinium (7 Feb 2025)</p>
+          </div>
+          <MonthMap />
+        </section>
+
+        {/* 6. sign up, on navy so it stands apart */}
         <section className={styles.cta} aria-labelledby="cta-h">
           <div className={styles.ctaIn}>
             <h2 id="cta-h">Be the first name through their door.</h2>
             <div className={styles.ctaSide}>
-              <Link className={`${styles.btn} ${styles.solid}`} href="/signup">Sign up today</Link>
+              <Link className={`${styles.btn} ${styles.onBand}`} href="/signup">Sign up today</Link>
               <span>£15 a month. Cancel anytime.</span>
             </div>
           </div>
-          <p className={styles.word} aria-hidden="true">Housepost</p>
         </section>
       </main>
 
