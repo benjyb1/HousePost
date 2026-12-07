@@ -7,11 +7,12 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
-import { Upload, Trash2, ImageIcon, Check } from 'lucide-react'
+import { Upload, ImageIcon, Check, FileText } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { applyMapUpsertPolyfill } from '@/lib/polyfills/map-upsert'
 import { newDesignPath } from '@/lib/utils/design-files'
 import { PostcardPreview } from './PostcardPreview'
+import ui from './cards/cards.module.css'
 import {
   drawOptOutOnCanvas,
   OPT_OUT_TEXT,
@@ -318,7 +319,10 @@ export function UploadCustomDesign({
   const [backPassthrough, setBackPassthrough] = useState(false)
 
   const [loading, setLoading] = useState(false)
-  const [rendering, setRendering] = useState(false)
+  // Which side's PDF is being turned into a picture, if any.
+  const [rendering, setRendering] = useState<Side | null>(null)
+  // The side a file is being dragged over.
+  const [dragOver, setDragOver] = useState<Side | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   // After a successful save, show the finished-card confirmation preview instead
@@ -327,7 +331,6 @@ export function UploadCustomDesign({
 
   // Derived state for whichever side is active
   const isFront = activeSide === 'front'
-  const currentDesignUrl = isFront ? frontDesignUrl : backDesignUrl
   const setCurrentDesignUrl = isFront ? setFrontDesignUrl : setBackDesignUrl
   const imageSrc = isFront ? frontImageSrc : backImageSrc
   const setImageSrc = isFront ? setFrontImageSrc : setBackImageSrc
@@ -400,16 +403,29 @@ export function UploadCustomDesign({
     setCroppedAreaPixels(croppedPixels)
   }, [setCroppedAreaPixels])
 
-  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  // Per-side setters, so a file chosen or dropped on one side's tile always
+  // lands on that side, whichever side was open before.
+  const sideState = {
+    front: { setImageSrc: setFrontImageSrc, setCrop: setFrontCrop, setZoom: setFrontZoom, setImageAspect: setFrontImageAspect, originalFileRef: frontOriginalFile },
+    back: { setImageSrc: setBackImageSrc, setCrop: setBackCrop, setZoom: setBackZoom, setImageAspect: setBackImageAspect, originalFileRef: backOriginalFile },
+  }
+
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>, side: Side) {
     const file = e.target.files?.[0]
-    if (!file) return
+    e.target.value = ''
+    if (file) await loadPdf(file, side)
+  }
+
+  async function loadPdf(file: File, side: Side) {
     if (file.type !== 'application/pdf') {
       toast.error('Please upload a PDF file')
       return
     }
+    const { setImageSrc, setCrop, setZoom, setImageAspect, originalFileRef } = sideState[side]
 
+    setActiveSide(side)
     originalFileRef.current = file
-    setRendering(true)
+    setRendering(side)
     setImageSrc(null)
     setCrop({ x: 0, y: 0 })
     setZoom(1)
@@ -461,8 +477,7 @@ export function UploadCustomDesign({
           : 'We couldn’t render that PDF. Make sure it is a valid PDF file.'
       )
     } finally {
-      setRendering(false)
-      e.target.value = ''
+      setRendering(null)
     }
   }
 
@@ -566,8 +581,11 @@ export function UploadCustomDesign({
     }
   }
 
-  async function handleRemove() {
+  async function handleRemove(side: Side = activeSide) {
     if (!userId) return
+    const config = SIDE_CONFIG[side]
+    const setCurrentDesignUrl = side === 'front' ? setFrontDesignUrl : setBackDesignUrl
+    const { setImageSrc } = sideState[side]
     setLoading(true)
     try {
       // Only the active pointer is cleared. The file stays: saved designs in the
@@ -660,234 +678,212 @@ export function UploadCustomDesign({
         </Card>
       )}
 
-      <p className="max-w-[72ch] text-sm leading-relaxed text-ink-2">
-        Upload print-ready PDFs at A6 with 3mm bleed and 300 DPI. Cards are printed on 300gsm. The front fills the
-        whole card ({TARGET_PX.w} × {TARGET_PX.h} px). The back design goes on the left half ({HALF_PX_W} ×{' '}
-        {TARGET_PX.h} px) and the address is printed on the right. Keep text {CARD.safe}mm inside the cut. Only the
-        first page of each PDF is used.
-      </p>
-
-      {/* Front / Back tab toggle */}
-      <div className="flex gap-1 rounded-md bg-linen p-1">
+      {/* Both sides at once: pick a tile to add or replace that side. */}
+      <input ref={frontFileInputRef} type="file" accept="application/pdf" className="hidden" onChange={(e) => handleFileChange(e, 'front')} />
+      <input ref={backFileInputRef} type="file" accept="application/pdf" className="hidden" onChange={(e) => handleFileChange(e, 'back')} />
+      <div className={ui.up}>
         {(['front', 'back'] as const).map((side) => {
           const saved = side === 'front' ? frontDesignUrl : backDesignUrl
+          const framing = side === 'front' ? frontImageSrc : backImageSrc
+          const inputRef = side === 'front' ? frontFileInputRef : backFileInputRef
           return (
-            <button
-              key={side}
-              type="button"
-              onClick={() => setActiveSide(side)}
-              aria-pressed={activeSide === side}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-[3px] px-4 py-2 text-sm font-semibold transition-colors ${
-                activeSide === side ? 'bg-paper-hi text-ink shadow-[0_0_0_1px_var(--color-line)]' : 'text-ink-2 hover:text-ink'
-              }`}
-            >
-              {SIDE_CONFIG[side].label}
-              {saved ? (
-                <Check className="h-3.5 w-3.5 text-navy" aria-label="saved" />
-              ) : (
-                <span className="text-xs font-normal text-ink-2">not added</span>
-              )}
-            </button>
+            <div key={side} className={ui.upCol}>
+              <div className={ui.upLab}>
+                <span>{SIDE_CONFIG[side].label}</span>
+                {saved && !start && !framing && (
+                  <button type="button" className={`${ui.tbtn} ${ui.muted}`} onClick={() => handleRemove(side)} disabled={loading}>
+                    Remove
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                className={[ui.drop, dragOver === side && ui.dropOver, framing && activeSide === side && ui.dropOn].filter(Boolean).join(' ')}
+                onClick={() => {
+                  if (framing) {
+                    setActiveSide(side)
+                    return
+                  }
+                  inputRef.current?.click()
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  setDragOver(side)
+                }}
+                onDragLeave={() => setDragOver(null)}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  setDragOver(null)
+                  const file = e.dataTransfer.files?.[0]
+                  if (file) void loadPdf(file, side)
+                }}
+                disabled={rendering !== null || loading}
+              >
+                {rendering === side ? (
+                  <>
+                    <ImageIcon className="animate-pulse" aria-hidden="true" />
+                    <b>Reading your PDF…</b>
+                  </>
+                ) : framing ? (
+                  <>
+                    <Check aria-hidden="true" />
+                    <b>Frame it below</b>
+                    <span>then save it</span>
+                  </>
+                ) : saved ? (
+                  isPdfUrl(saved) ? (
+                    <span className={ui.pdf}>
+                      <FileText aria-hidden="true" />
+                      <b>Your PDF</b>
+                      <span>Choose a file to replace it</span>
+                    </span>
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element -- a public storage file, shown as saved
+                    <img src={saved} alt={`Your ${side}`} />
+                  )
+                ) : (
+                  <>
+                    <Upload aria-hidden="true" />
+                    <b>Choose a PDF</b>
+                    <span>or drag it here</span>
+                  </>
+                )}
+                {side === 'back' && <span className={ui.addrOv}>We print the address and stamp on this half, so leave it clear</span>}
+              </button>
+            </div>
           )
         })}
       </div>
+      <p className={`${ui.note} mt-4`}>
+        A print-ready PDF. Keep words a little way in from the edges, because the printer trims a sliver off. The back
+        is optional.
+      </p>
+      <p className={`${ui.note} mt-1`}>
+        A6 with 3mm bleed is {DOC_W} × {DOC_H}mm, or {TARGET_PX.w} × {TARGET_PX.h}px at 300 DPI. The back&apos;s design
+        goes on the left half, {HALF_PX_W} × {TARGET_PX.h}px. Only the first page of each PDF is used.
+      </p>
 
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        {/* Current saved design preview */}
-        {currentDesignUrl && (
-          <Card>
-            <CardHeader>
-              <CardTitle>{config.label} design</CardTitle>
-              <CardDescription>
-                Red dashed line is the cut; anything outside it is trimmed off.
-                {!isFront && ' The right half is where the address is printed.'}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div
-                className="relative mx-auto overflow-hidden rounded-md border border-line bg-white"
-                style={{ aspectRatio: `${DOC_W}/${DOC_H}`, maxWidth: 460 }}
-              >
-                {isPdfUrl(currentDesignUrl) ? (
-                  <iframe src={`${currentDesignUrl}#toolbar=0&view=Fit`} className="h-full w-full" title={`${config.label} design`} />
-                ) : (
-                  <img src={currentDesignUrl} alt={`Current postcard ${activeSide} design`} className="h-full w-full object-cover" />
-                )}
-                {!isPdfUrl(currentDesignUrl) && (
-                  <>
-                    <GuideBox insets={guideInsets('full', false).cut} variant="cut" />
-                    {!isFront && (
-                      <div className="pointer-events-none absolute inset-y-0 right-0 left-1/2 flex items-center justify-center border-l border-dashed border-navy/40 bg-navy-tint/40">
-                        <span className="rounded-[2px] bg-navy/90 px-1.5 py-0.5 text-center text-[8.5px] font-semibold leading-tight text-paper">
-                          Address &amp; postage
-                        </span>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-              {/* A reopened saved design is deleted from the library instead. */}
-              {!start && (
-                <Button variant="outline" size="sm" onClick={handleRemove} disabled={loading}>
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  Remove {config.label.toLowerCase()} design
-                </Button>
+      {/* The side being framed: crop, bleed and save. */}
+      {imageSrc && (
+        <section className={ui.panel} aria-labelledby="frame-heading">
+          <h2 className={ui.h2} id="frame-heading">
+            Frame the {activeSide}
+          </h2>
+          <p className={`${ui.note} mt-1`}>
+            {isFront
+              ? 'The front is your full design, edge to edge.'
+              : 'Your back design sits on the left half. The right half is kept for the address and postage.'}{' '}
+            Design at {sizeHint}.
+          </p>
+          <div className="mt-4 space-y-4">
+          {passthrough ? (
+            /* Lossless: show the rendered page with guides, no crop. */
+            <div
+              className="relative mx-auto w-full overflow-hidden rounded-md border border-line bg-white"
+              style={{ aspectRatio: `${ASPECT.fullBleed}`, maxWidth: 560 }}
+            >
+              <img src={imageSrc} alt="Print-ready artwork" className="h-full w-full object-contain" />
+              <GuideBox insets={guideInsets('full', false).cut} variant="cut" />
+              <GuideBox insets={guideInsets('full', false).safe} variant="safe" />
+              {!isFront && (
+                <div className="pointer-events-none absolute inset-y-0 left-1/2 right-0 border-l border-dashed border-navy/40 bg-navy-tint/30" />
               )}
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Upload / edit card */}
-        <Card>
-          <CardHeader>
-            <CardTitle>{currentDesignUrl ? `Replace ${config.label.toLowerCase()} design` : `Upload ${config.label.toLowerCase()} design`}</CardTitle>
-            <CardDescription>
-              {isFront
-                ? 'The front is your full design, edge to edge.'
-                : 'Your back design sits on the left half. The right half is reserved for the address and postage.'}
-            </CardDescription>
-            <p className="mt-1 text-xs text-ink-2">
-              Design at {sizeHint}
-            </p>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <input ref={frontFileInputRef} type="file" accept="application/pdf" className="hidden" onChange={handleFileChange} />
-            <input ref={backFileInputRef} type="file" accept="application/pdf" className="hidden" onChange={handleFileChange} />
-
-            {!imageSrc && (
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={rendering}
-                className="flex w-full flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-line-2 bg-paper p-10 text-ink-2 transition-colors hover:border-navy/50 hover:text-ink disabled:opacity-50"
+            </div>
+          ) : isFront ? (
+            /* Front — crop the whole card. */
+            <div
+              className="relative mx-auto w-full overflow-hidden rounded-md border border-line"
+              style={{ aspectRatio: `${cropAspect}`, maxWidth: 560 }}
+            >
+              <Cropper image={imageSrc} crop={crop} zoom={zoom} aspect={cropAspect} objectFit="cover"
+                onCropChange={setCrop} onZoomChange={setZoom} onCropComplete={onCropComplete} />
+              <Guides kind="full" addBleed={addBleed} />
+            </div>
+          ) : (
+            /* Back — crop into the LEFT half; the address half sits beside it. */
+            <div className="w-full">
+              <div
+                className="mx-auto flex overflow-hidden rounded-md border border-line bg-white"
+                style={{ aspectRatio: `${backContainerAspect}`, maxWidth: 560 }}
               >
-                {rendering ? (
-                  <>
-                    <ImageIcon className="h-8 w-8 animate-pulse" />
-                    <span className="text-sm">Rendering PDF…</span>
-                  </>
-                ) : (
-                  <>
-                    <Upload className="h-8 w-8" />
-                    <span className="text-sm font-medium">Click to upload PDF</span>
-                    <span className="text-xs">Crop, resize and bleed controls appear right here</span>
-                  </>
-                )}
-              </button>
-            )}
-
-            {imageSrc && (
-              <>
-                {passthrough ? (
-                  /* Lossless: show the rendered page with guides, no crop. */
-                  <div
-                    className="relative mx-auto w-full overflow-hidden rounded-md border border-line bg-white"
-                    style={{ aspectRatio: `${ASPECT.fullBleed}`, maxWidth: 560 }}
-                  >
-                    <img src={imageSrc} alt="Print-ready artwork" className="h-full w-full object-contain" />
-                    <GuideBox insets={guideInsets('full', false).cut} variant="cut" />
-                    <GuideBox insets={guideInsets('full', false).safe} variant="safe" />
-                    {!isFront && (
-                      <div className="pointer-events-none absolute inset-y-0 left-1/2 right-0 border-l border-dashed border-navy/40 bg-navy-tint/30" />
-                    )}
-                  </div>
-                ) : isFront ? (
-                  /* Front — crop the whole card. */
-                  <div
-                    className="relative mx-auto w-full overflow-hidden rounded-md border border-line"
-                    style={{ aspectRatio: `${cropAspect}`, maxWidth: 560 }}
-                  >
-                    <Cropper image={imageSrc} crop={crop} zoom={zoom} aspect={cropAspect} objectFit="cover"
-                      onCropChange={setCrop} onZoomChange={setZoom} onCropComplete={onCropComplete} />
-                    <Guides kind="full" addBleed={addBleed} />
-                  </div>
-                ) : (
-                  /* Back — crop into the LEFT half; the address half sits beside it. */
-                  <div className="w-full">
-                    <div
-                      className="mx-auto flex overflow-hidden rounded-md border border-line bg-white"
-                      style={{ aspectRatio: `${backContainerAspect}`, maxWidth: 560 }}
-                    >
-                      <div className="relative w-1/2">
-                        <Cropper image={imageSrc} crop={crop} zoom={zoom} aspect={cropAspect} objectFit="cover"
-                          onCropChange={setCrop} onZoomChange={setZoom} onCropComplete={onCropComplete} />
-                        <Guides kind="back" addBleed={addBleed} />
-                      </div>
-                      <AddressHalf />
-                    </div>
-                    <p className="mt-2 text-center text-xs text-ink-2">
-                      Drag and zoom to frame your design in the left half.
-                    </p>
-                  </div>
-                )}
-
-                {/* Wrong-orientation hint */}
-                {wrongShape && (
-                  <div className="rounded-md bg-linen px-3 py-2 text-xs text-ink">
-                    Your file looks {uploadPortrait ? 'portrait' : 'landscape'}, but the {activeSide}{' '}
-                    {isFront ? 'is landscape (wider than tall)' : 'design half is portrait (taller than wide)'}. It&apos;ll
-                    be cropped to fit. For a clean result, upload artwork sized {sizeHint.split(' · ')[1]}.
-                  </div>
-                )}
-
-                {/* Lossless passthrough toggle */}
-                <label className="flex items-start gap-2 rounded-md border border-line bg-paper p-3 text-sm">
-                  <input type="checkbox" checked={passthrough} onChange={(e) => setPassthrough(e.target.checked)} className="mt-0.5 h-4 w-4" />
-                  <span>
-                    <span className="font-semibold text-ink">Send my PDF as it is</span>
-                    <span className="mt-0.5 block text-xs text-ink-2">
-                      Skips cropping and rasterising, so your vector PDF prints straight through with no quality loss.{' '}
-                      {isFront
-                        ? 'Use when your file is already a full A6 card, 154×111mm with 3mm bleed.'
-                        : 'Use when your file is already a full A6 back (154×111mm, 3mm bleed) with the right half kept clear for the address.'}
-                    </span>
-                  </span>
-                </label>
-
-                {!passthrough && (
-                  <>
-                    {/* Add-bleed helper */}
-                    <label className="flex items-start gap-2 rounded-md border border-line bg-paper p-3 text-sm">
-                      <input type="checkbox" checked={addBleed} onChange={(e) => setAddBleed(e.target.checked)} className="mt-0.5 h-4 w-4" />
-                      <span>
-                        <span className="font-semibold text-ink">My design doesn&apos;t include bleed. Add it for me</span>
-                        <span className="mt-0.5 block text-xs text-ink-2">
-                          Tick this if your artwork is exactly the finished size with no bleed. We&apos;ll extend the
-                          edges by 3mm so no white shows after trimming.
-                        </span>
-                      </span>
-                    </label>
-
-                    <p className="text-xs text-ink-2">
-                      {addBleed
-                        ? 'The blue line is the safe zone. Keep text and logos inside it.'
-                        : 'Red line is the cut. Let the background run to the outer edge; keep text inside the blue safe line.'}
-                    </p>
-
-                    {lowRes && (
-                      <div className="rounded-md bg-linen px-3 py-2 text-xs text-[#8a3324]">
-                        This crop is about {effectiveDpi} DPI, below the {MIN_PRINT_DPI} DPI we print at, so it may
-                        look soft. Zoom out, or upload a higher-resolution PDF.
-                      </div>
-                    )}
-
-                    <div className="flex items-center gap-3">
-                      <span className="w-10 text-xs text-ink-2">Zoom</span>
-                      <input type="range" min={1} max={3} step={0.01} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} className="flex-1" />
-                    </div>
-                  </>
-                )}
-
-                <div className="flex flex-wrap gap-3">
-                  <Button onClick={handleSave} disabled={loading}>{loading ? 'Saving…' : 'Save design'}</Button>
-                  <Button variant="outline" onClick={cancelEdit} disabled={loading}>Cancel</Button>
-                  <Button variant="ghost" onClick={() => fileInputRef.current?.click()} disabled={loading}>Choose different file</Button>
+                <div className="relative w-1/2">
+                  <Cropper image={imageSrc} crop={crop} zoom={zoom} aspect={cropAspect} objectFit="cover"
+                    onCropChange={setCrop} onZoomChange={setZoom} onCropComplete={onCropComplete} />
+                  <Guides kind="back" addBleed={addBleed} />
                 </div>
-              </>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+                <AddressHalf />
+              </div>
+              <p className="mt-2 text-center text-xs text-ink-2">
+                Drag and zoom to frame your design in the left half.
+              </p>
+            </div>
+          )}
+
+          {/* Wrong-orientation hint */}
+          {wrongShape && (
+            <div className="rounded-md bg-linen px-3 py-2 text-xs text-ink">
+              Your file looks {uploadPortrait ? 'portrait' : 'landscape'}, but the {activeSide}{' '}
+              {isFront ? 'is landscape (wider than tall)' : 'design half is portrait (taller than wide)'}. It&apos;ll
+              be cropped to fit. For a clean result, upload artwork sized {sizeHint.split(' · ')[1]}.
+            </div>
+          )}
+
+          {/* Lossless passthrough toggle */}
+          <label className="flex items-start gap-2 rounded-md border border-line bg-paper p-3 text-sm">
+            <input type="checkbox" checked={passthrough} onChange={(e) => setPassthrough(e.target.checked)} className="mt-0.5 h-4 w-4" />
+            <span>
+              <span className="font-semibold text-ink">Send my PDF as it is</span>
+              <span className="mt-0.5 block text-xs text-ink-2">
+                Skips cropping and rasterising, so your vector PDF prints straight through with no quality loss.{' '}
+                {isFront
+                  ? 'Use when your file is already a full A6 card, 154×111mm with 3mm bleed.'
+                  : 'Use when your file is already a full A6 back (154×111mm, 3mm bleed) with the right half kept clear for the address.'}
+              </span>
+            </span>
+          </label>
+
+          {!passthrough && (
+            <>
+              {/* Add-bleed helper */}
+              <label className="flex items-start gap-2 rounded-md border border-line bg-paper p-3 text-sm">
+                <input type="checkbox" checked={addBleed} onChange={(e) => setAddBleed(e.target.checked)} className="mt-0.5 h-4 w-4" />
+                <span>
+                  <span className="font-semibold text-ink">My design doesn&apos;t include bleed. Add it for me</span>
+                  <span className="mt-0.5 block text-xs text-ink-2">
+                    Tick this if your artwork is exactly the finished size with no bleed. We&apos;ll extend the
+                    edges by 3mm so no white shows after trimming.
+                  </span>
+                </span>
+              </label>
+
+              <p className="text-xs text-ink-2">
+                {addBleed
+                  ? 'The blue line is the safe zone. Keep text and logos inside it.'
+                  : 'Red line is the cut. Let the background run to the outer edge; keep text inside the blue safe line.'}
+              </p>
+
+              {lowRes && (
+                <div className="rounded-md bg-linen px-3 py-2 text-xs text-[#8a3324]">
+                  This crop is about {effectiveDpi} DPI, below the {MIN_PRINT_DPI} DPI we print at, so it may
+                  look soft. Zoom out, or upload a higher-resolution PDF.
+                </div>
+              )}
+
+              <div className="flex items-center gap-3">
+                <span className="w-10 text-xs text-ink-2">Zoom</span>
+                <input type="range" min={1} max={3} step={0.01} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} className="flex-1" />
+              </div>
+            </>
+          )}
+
+            <div className="flex flex-wrap gap-3">
+              <Button onClick={handleSave} disabled={loading}>{loading ? 'Saving…' : `Save the ${activeSide}`}</Button>
+              <Button variant="outline" onClick={cancelEdit} disabled={loading}>Cancel</Button>
+              <Button variant="ghost" onClick={() => fileInputRef.current?.click()} disabled={loading}>Choose a different file</Button>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Exact print proof */}
       <Card>
