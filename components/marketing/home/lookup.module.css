@@ -1,0 +1,277 @@
+/* The hero's homes-sold lookup: a slim form, then the answer printed on a
+   postcard standing on a wooden shelf, an example card front tucked behind. */
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.look {
+  min-width: 0;
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.field {
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--color-line-2);
+  border-radius: calc(3px * var(--round));
+  background: var(--color-paper-hi);
+  color: var(--color-ink);
+  font: 500 16px/1 var(--font-sans);
+}
+.pc {
+  width: 8.6em;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.pc::placeholder {
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--color-ink-3);
+}
+.go {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1.5px solid var(--color-navy);
+  border-radius: calc(3px * var(--round));
+  background: transparent;
+  color: var(--color-navy);
+  font: 600 15px/1 var(--font-sans);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.go:hover {
+  background: var(--color-navy);
+  color: var(--color-paper);
+}
+.go:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.err {
+  margin: 12px 0 0;
+  text-align: right;
+  font-size: 14px;
+  color: var(--color-error);
+}
+
+/* the shelf and what stands on it */
+.shelfWrap {
+  margin-top: 40px;
+  padding-inline: 14px;
+}
+.stage {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 6%;
+}
+
+/* a portrait card front standing at the back of the shelf, a little taller
+   than the answer card in front of it */
+.front {
+  position: absolute;
+  left: 1%;
+  bottom: 0;
+  width: 40%;
+  aspect-ratio: 105 / 148;
+  border-radius: 2px;
+  overflow: hidden;
+  transform: rotate(-2.5deg);
+  transform-origin: 100% 100%;
+  box-shadow: 0 18px 28px -16px rgb(var(--shadow-rgb) / 0.5), 0 1px 3px rgb(var(--shadow-rgb) / 0.12);
+}
+.front img {
+  object-fit: cover;
+  object-position: 40% 60%;
+}
+.front span {
+  position: absolute;
+  left: 12%;
+  top: 8%;
+  color: #fff;
+  font: 600 clamp(15px, 1.45vw, 21px)/1.05 var(--font-display);
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.4);
+}
+
+.card {
+  position: relative;
+  width: 74%;
+  aspect-ratio: 148 / 105;
+  margin-right: 1%;
+  padding: 5.5% 6.5%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--color-paper-hi);
+  border: 1px solid var(--color-line-2);
+  border-radius: 2px;
+  transform: rotate(-1.5deg);
+  transform-origin: 50% 100%;
+  box-shadow: 0 22px 32px -18px rgb(var(--shadow-rgb) / 0.45), 0 1px 2px rgb(var(--shadow-rgb) / 0.1);
+  animation: settle 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(-22px) rotate(-3.5deg);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-1.5deg);
+  }
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--color-ink-2);
+}
+.mark {
+  flex: none;
+  width: clamp(84px, 9vw, 118px);
+  margin: -4px -6px 0 0;
+}
+.stamp rect {
+  fill: var(--color-paper);
+  stroke: var(--color-logo);
+  stroke-width: 1.4;
+  stroke-dasharray: 2.2 2.2;
+}
+.stamp path {
+  fill: var(--color-logo);
+}
+.stamp .win {
+  fill: var(--color-orange);
+}
+.post {
+  stroke: var(--color-ink-2);
+  opacity: 0.55;
+}
+
+.mid {
+  display: flex;
+  flex-direction: column;
+}
+.more {
+  font-size: 15px;
+  color: var(--color-ink-2);
+}
+.num {
+  font: 300 clamp(60px, 7vw, 104px)/0.85 var(--font-display);
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.lede {
+  margin-top: 10px;
+  font-size: clamp(15px, 1.3vw, 18px);
+  line-height: 1.3;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 14px;
+  font-size: 13px;
+  color: var(--color-ink-2);
+}
+
+.shelf {
+  position: relative;
+  height: 14px;
+  margin: 0 -14px;
+  border-radius: 2px 2px 0 0;
+  background:
+    repeating-linear-gradient(90deg, rgb(var(--shadow-rgb) / 0.05) 0 2px, transparent 2px 11px, rgb(var(--shadow-rgb) / 0.03) 11px 12px, transparent 12px 23px),
+    linear-gradient(var(--color-shelf), var(--color-shelf));
+  box-shadow:
+    0 10px 0 0 var(--color-shelf-edge),
+    0 26px 30px -12px rgb(var(--shadow-rgb) / 0.35);
+}
+
+.src {
+  margin: 40px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--color-ink-2);
+  max-width: 62ch;
+}
+
+@media (max-width: 899px) {
+  .form {
+    justify-content: flex-start;
+  }
+  .err {
+    text-align: left;
+  }
+}
+@media (max-width: 699px) {
+  .form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .pc {
+    width: 100%;
+  }
+  .go {
+    grid-column: 1 / -1;
+  }
+  /* on a phone the answer card takes the width and the photo card peeks out
+     above it, leaning on the wall behind */
+  .stage {
+    padding-top: 20%;
+  }
+  .card {
+    width: 93%;
+    margin-right: 0;
+  }
+  .front {
+    width: 36%;
+    left: 2%;
+    top: 0;
+    bottom: auto;
+    transform: rotate(-4deg);
+  }
+  .front span {
+    font-size: 13px;
+  }
+  .top,
+  .foot {
+    font-size: 11.5px;
+  }
+  .mark {
+    width: 72px;
+  }
+  .num {
+    font-size: 56px;
+  }
+  .lede {
+    margin-top: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+  .go {
+    transition: none;
+  }
+}

@@ -17,6 +17,7 @@ export const night: Theme = {
     'button-off': '#26334b', 'track-0': '#2d3b57', 'track-1': '#5e7097', 'track-2': '#9fb0d0',
     'map-ground': '#111a2c', 'map-block': '#16213a', 'map-building': '#1c2945', 'map-park': '#173226', 'map-tree': '#1f3a2c',
     'map-road': '#2a3955', 'map-road-edge': '#33435f', 'map-house': '#34435e',
+    shelf: '#3a3226', 'shelf-edge': '#2b251c',
   },
   tints: { shadow: '0 0 0', scrim: '6 10 20' },
 }

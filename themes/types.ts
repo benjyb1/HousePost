@@ -23,6 +23,8 @@ export const COLOUR_TOKENS = [
   'button-off', 'track-0', 'track-1', 'track-2',
   // the drawn map on the homepage
   'map-ground', 'map-block', 'map-building', 'map-park', 'map-tree', 'map-road', 'map-road-edge', 'map-house',
+  // the wooden shelf the example postcard stands on, in the homepage hero
+  'shelf', 'shelf-edge',
 ] as const
 
 export type ColourToken = (typeof COLOUR_TOKENS)[number]

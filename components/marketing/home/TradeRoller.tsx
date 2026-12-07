@@ -20,7 +20,8 @@ const EASE = 'cubic-bezier(.7, 0, .3, 1)'
 const drumAt = (k: number) => `translateZ(calc(var(--r) * -1)) rotateX(${-k * STEP}deg)`
 
 /**
- * "Tactical marketing for time-pressed [tradespeople]". Each word is printed on
+ * "Tactical marketing for time-pressed [tradespeople]", the small line above
+ * the hero title. Each word is printed on
  * one face of an eight-sided drum, like the cylinder of a revolver, seen
  * through a slot one line high. Every few seconds the drum spins half a turn,
  * flicking past three trades and settling on "tradespeople" again.
@@ -114,9 +115,8 @@ export function TradeRoller() {
   }, [])
 
   return (
-    <h1 className={styles.strap} id="strap">
-      <span className={styles.line}>Tactical marketing</span>
-      <span className={styles.line}>for time-pressed</span>
+    <p className={styles.kicker}>
+      Tactical marketing for time-pressed{' '}
       <span className={styles.srOnly}>tradespeople</span>
       <span className={styles.roll} aria-hidden="true">
         <span className={styles.rollWin}>
@@ -133,6 +133,6 @@ export function TradeRoller() {
           </span>
         </span>
       </span>
-    </h1>
+    </p>
   )
 }
