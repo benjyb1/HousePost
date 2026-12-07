@@ -443,10 +443,6 @@
   color: var(--color-ink-2);
   margin: 4px 0 0;
 }
-.gActs {
-  display: flex;
-  gap: 14px;
-}
 .rows {
   list-style: none;
   margin: 0;

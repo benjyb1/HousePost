@@ -6,6 +6,7 @@ import type { Area } from 'react-easy-crop'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { toast } from 'sonner'
+import { useRouter } from 'next/navigation'
 import { Upload, Trash2, ImageIcon, Check } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { applyMapUpsertPolyfill } from '@/lib/polyfills/map-upsert'
@@ -271,8 +272,15 @@ export function UploadCustomDesign({
   onBackToOptions,
   initialSide = 'front',
   onDirtyChange,
+  start,
 }: {
   onBackToOptions?: () => void
+  /**
+   * A saved upload reopened from the library's "Edit": show its own front and
+   * back instead of the card being sent. Saving a side then makes this pair
+   * the card being sent, so the library and the sent card always agree.
+   */
+  start?: { front: string; back: string | null } | null
   /** Which side to open on (the template editor sends people straight to the back). */
   initialSide?: Side
   /** Called whenever a rendered PDF is waiting to be saved on either side (or stops being). */
@@ -284,6 +292,7 @@ export function UploadCustomDesign({
   const frontOriginalFile = useRef<File | null>(null)
   const backOriginalFile = useRef<File | null>(null)
 
+  const router = useRouter()
   const [activeSide, setActiveSide] = useState<Side>(initialSide)
   const [userId, setUserId] = useState<string | null>(null)
 
@@ -380,8 +389,8 @@ export function UploadCustomDesign({
       // the instant we re-enter the section.
       const res = await fetch('/api/settings', { cache: 'no-store' })
       const { profile } = await res.json()
-      setFrontDesignUrl(profile?.postcard_design_url ?? null)
-      setBackDesignUrl(profile?.postcard_design_back_url ?? null)
+      setFrontDesignUrl(start ? start.front : profile?.postcard_design_url ?? null)
+      setBackDesignUrl(start ? start.back : profile?.postcard_design_back_url ?? null)
     }
     load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -488,10 +497,17 @@ export function UploadCustomDesign({
 
       const { data: { publicUrl: savedUrl } } = supabase.storage.from('postcard-designs').getPublicUrl(path)
 
+      // Editing a saved upload sets both sides, so the card sent is exactly
+      // the pair on screen. Otherwise only the side just saved changes.
+      const body = start
+        ? isFront
+          ? { postcard_design_url: savedUrl, postcard_design_back_url: backDesignUrl }
+          : { postcard_design_url: frontDesignUrl, postcard_design_back_url: savedUrl }
+        : { [config.settingsKey]: savedUrl }
       const res = await fetch('/api/settings', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ [config.settingsKey]: savedUrl }),
+        body: JSON.stringify(body),
       })
       if (!res.ok) {
         const { error } = await res.json()
@@ -525,6 +541,8 @@ export function UploadCustomDesign({
       }
 
       toast.success(`${config.label} design saved`)
+      // Home shows the card being sent: drop the remembered copy of it.
+      router.refresh()
       setConfirmPair(pair)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to save design')
@@ -570,6 +588,8 @@ export function UploadCustomDesign({
       setImageSrc(null)
       setPreviewUrl(null)
       toast.success(`${config.label} design removed`)
+      // Home shows the card being sent: drop the remembered copy of it.
+      router.refresh()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to remove design')
     } finally {
@@ -706,10 +726,13 @@ export function UploadCustomDesign({
                   </>
                 )}
               </div>
-              <Button variant="outline" size="sm" onClick={handleRemove} disabled={loading}>
-                <Trash2 className="mr-2 h-4 w-4" />
-                Remove {config.label.toLowerCase()} design
-              </Button>
+              {/* A reopened saved design is deleted from the library instead. */}
+              {!start && (
+                <Button variant="outline" size="sm" onClick={handleRemove} disabled={loading}>
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Remove {config.label.toLowerCase()} design
+                </Button>
+              )}
             </CardContent>
           </Card>
         )}

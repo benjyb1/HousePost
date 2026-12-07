@@ -255,7 +255,6 @@ export function HomeClient(props: {
   // What you've picked is only ever what you can see: a home the filters hide
   // is dropped from the picks (see changePrefs), so nothing is sent unseen.
   const picked = useMemo(() => visible.filter((l) => picks.has(l.id) && !lockedIds.has(l.id)), [visible, picks, lockedIds])
-  const pickable = useMemo(() => visible.filter((l) => !lockedIds.has(l.id)), [visible, lockedIds])
 
   /* ---------- picking (all in memory, so it is instant and can't half-fail) ---------- */
   function pick(list: HomeLead[]) {
@@ -430,9 +429,7 @@ export function HomeClient(props: {
   const lockedList = useMemo(() => [...lockedIds], [lockedIds])
 
   function renderGroup(key: string, title: string, list: HomeLead[], sub?: string) {
-    const open = list.filter((l) => !lockedIds.has(l.id))
-    const onCount = open.filter((l) => picks.has(l.id)).length
-    const allOn = open.length > 0 && onCount === open.length
+    const onCount = list.filter((l) => !lockedIds.has(l.id) && picks.has(l.id)).length
     const limit = shown[key] ?? PAGE_ROWS
     const rest = list.length - limit
     return (
@@ -445,12 +442,6 @@ export function HomeClient(props: {
               {onCount > 0 ? ` · ${onCount.toLocaleString('en-GB')} picked` : sub ? ` · ${sub}` : ''}
             </p>
           </div>
-          {open.length > 0 && (
-            <div className={s.gActs}>
-              {!allOn && <button type="button" className={s.textBtn} onClick={() => pick(list)}>Select all</button>}
-              {onCount > 0 && <button type="button" className={s.textBtn} onClick={() => unpick(list.map((l) => l.id))}>Clear</button>}
-            </div>
-          )}
         </div>
         <ul className={s.rows}>
           {list.length
@@ -589,12 +580,9 @@ export function HomeClient(props: {
         <div className={s.listTools}>
           <div className={s.pickBar} aria-live="polite">
             <b>{picked.length ? `${picked.length.toLocaleString('en-GB')} picked` : 'None picked'}</b>
-            {pickable.length > 0 && picked.length < pickable.length && (
-              <button type="button" className={s.textBtn} onClick={() => pick(pickable)}>
-                Select all {pickable.length.toLocaleString('en-GB')}
-              </button>
-            )}
-            {picked.length > 0 && <button type="button" className={s.textBtn} onClick={clearAll}>Clear all</button>}
+            {/* No "Select all": homes are picked one by one, on the list or the map.
+                Once something is picked, one button lets it all go. */}
+            {picked.length > 0 && <button type="button" className={s.textBtn} onClick={clearAll}>Deselect all</button>}
           </div>
           <div className={s.sortBy}>
             <span>Sort by</span>

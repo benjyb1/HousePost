@@ -39,6 +39,7 @@ import {
   OPT_OUT_SIZE,
   OPT_OUT_COLOUR,
 } from '../opt-out'
+import { withInk } from './ink'
 
 function svg(inner: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_W}" height="${CARD_H}" viewBox="0 0 ${CARD_W} ${CARD_H}">${inner}</svg>`
@@ -1031,7 +1032,7 @@ function backHeritage(v: TemplateValues): string {
   })
 }
 
-export const SVG_TEMPLATES: SvgTemplate[] = [
+const DRAWN: SvgTemplate[] = [
   {
     id: 'bold',
     name: 'Studio',
@@ -1353,6 +1354,9 @@ export const SVG_TEMPLATES: SvgTemplate[] = [
     renderBack: backHeritage,
   },
 ]
+
+/** Every template, each honouring the optional text colour (values.ink). */
+export const SVG_TEMPLATES: SvgTemplate[] = DRAWN.map((t) => ({ ...t, render: withInk(t.render), renderBack: withInk(t.renderBack) }))
 
 export function getTemplate(id: string): SvgTemplate | undefined {
   return SVG_TEMPLATES.find((t) => t.id === id)
