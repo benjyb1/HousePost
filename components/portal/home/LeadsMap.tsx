@@ -12,6 +12,8 @@ type Props = {
   selected: string[]
   locked: string[]
   hot: string | null
+  /** Pan to the hot home when it's off screen (used by the allowance meter, not list hover). */
+  panToHot?: boolean
   office: { lat: number; lng: number } | null
   radius: number
   onToggle: (id: string) => void
@@ -235,7 +237,7 @@ function makeSession(office: Props['office'], leads: MapLead[], radius: number, 
   return ses
 }
 
-export default function LeadsMap({ leads, selected, locked, hot, office, radius, onToggle, onHot }: Props) {
+export default function LeadsMap({ leads, selected, locked, hot, panToHot = false, office, radius, onToggle, onHot }: Props) {
   const boxRef = useRef<HTMLDivElement>(null)
   const sesRef = useRef<Session | null>(null)
   useEffect(() => {
@@ -339,11 +341,14 @@ export default function LeadsMap({ leads, selected, locked, hot, office, radius,
         h.el.classList.toggle(styles.hotOn, selected.includes(lead.id))
         h.marker.setLngLat([lead.lng, lead.lat]).addTo(map)
       }
+      if (panToHot && !map.getBounds().contains([lead.lng, lead.lat])) {
+        map.easeTo({ center: [lead.lng, lead.lat], duration: 400 })
+      }
     } else {
       h.fid = null
       h.marker?.remove()
     }
-  }, [hot, leads, selected])
+  }, [hot, panToHot, leads, selected])
 
   return <div ref={boxRef} style={{ position: 'absolute', inset: 0 }} aria-label="Map of these homes. Pick homes from the list, or tap a home on the map." role="region" />
 }

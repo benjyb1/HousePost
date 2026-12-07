@@ -196,6 +196,8 @@ export function HomeClient(props: {
   const [trayOpen, setTrayOpen] = useState(false)
   const [face, setFace] = useState<'front' | 'back'>('front')
   const [hot, setHot] = useState<string | null>(null)
+  // true while a card in the allowance meter is hovered: the map pans to it if it's off screen
+  const [hotPan, setHotPan] = useState(false)
   const [sort, setSort] = useState<Sort>('distance')
   const [showAdd, setShowAdd] = useState(false)
   const [archived, setArchived] = useState<{ open: boolean; list: Archived[] | null; failed?: boolean }>({ open: false, list: null })
@@ -493,8 +495,27 @@ export function HomeClient(props: {
       </div>
       <div className={`${s.allow} ${s.deskOnly}`}>
         <div className={s.allowTop}><span>Included cards this month</span><b>{Math.min(INCLUDED_POSTCARDS_PER_MONTH, used + n)} of {INCLUDED_POSTCARDS_PER_MONTH}</b></div>
-        <div className={s.meter} aria-hidden="true">
-          {Array.from({ length: INCLUDED_POSTCARDS_PER_MONTH }, (_, i) => <i key={i} className={i < used ? s.used : i < used + n ? s.pick : ''} />)}
+        <div className={s.meter}>
+          {Array.from({ length: INCLUDED_POSTCARDS_PER_MONTH }, (_, i) => {
+            const lead = i >= used && i < used + n ? picked[i - used] : null
+            if (!lead) return <i key={i} className={i < used ? s.used : ''} aria-hidden="true" />
+            // A picked card: hover shows its home on the map, a click lets it go.
+            const where = formatAddressLine(lead.addressLine)
+            return (
+              <button
+                key={i}
+                type="button"
+                className={s.pick}
+                title={`${where}. Click to remove.`}
+                aria-label={`Remove ${where}`}
+                onMouseEnter={() => { setHot(lead.id); setHotPan(true) }}
+                onMouseLeave={() => { setHot(null); setHotPan(false) }}
+                onFocus={() => { setHot(lead.id); setHotPan(true) }}
+                onBlur={() => { setHot(null); setHotPan(false) }}
+                onClick={() => { setHot(null); setHotPan(false); unpick([lead.id]) }}
+              />
+            )
+          })}
           {extra > 0 && <span className={s.extra}>+{extra} extra</span>}
         </div>
       </div>
@@ -621,7 +642,7 @@ export function HomeClient(props: {
       </section>
 
       <section className={s.map} aria-label="Map">
-        <LeadsMap leads={mapLeads} selected={pickedIds} locked={lockedList} hot={hot} office={office} radius={applied.radius} onToggle={toggle} onHot={setHot} />
+        <LeadsMap leads={mapLeads} selected={pickedIds} locked={lockedList} hot={hot} panToHot={hotPan} office={office} radius={applied.radius} onToggle={toggle} onHot={setHot} />
       </section>
 
       <div className={s.dock}>
