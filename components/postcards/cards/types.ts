@@ -71,8 +71,8 @@ export interface CardDesign {
   /** Default front and back headlines. */
   head: string
   bhead: string
-  /** Width in px the photo should be to print sharp, for designs with a photo slot. */
-  photo?: number
+  /** The photo slot's size on the card in px, for designs with one. A photo that covers it prints sharp. */
+  photo?: { w: number; h: number }
   pals: Palette[]
   front: (v: CardValues, p: Palette, a: CardAssets, o: Required<Pick<RenderOptions, 'mode' | 'uid'>>) => string
 }

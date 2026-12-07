@@ -172,6 +172,8 @@ export function SvgTemplateEditor({
   onDirtyChange,
   guard: guardProp,
   resume,
+  initialTemplateId,
+  prefill,
 }: {
   onUseUpload?: () => void
   /** Open the uploader on the BACK side (falls back to onUseUpload). */
@@ -187,6 +189,10 @@ export function SvgTemplateEditor({
    * (no `resume`) start with the template defaults and no logo.
    */
   resume?: TemplateSidecar | null
+  /** Open straight on this template, skipping the chooser (the Designs shelf picks it). */
+  initialTemplateId?: string
+  /** The user's own details, laid over a fresh template's sample words. */
+  prefill?: Partial<TemplateValues>
 }) {
   const addBack = onAddBack ?? onUseUpload
   const guard = guardProp ?? ((fn: () => void) => fn())
@@ -241,6 +247,15 @@ export function SvgTemplateEditor({
   // Unmount clears it so the page doesn't keep guarding for an editor that's gone.
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange])
 
+  // Opened from the Designs shelf on one template: start on it, once.
+  const openedRef = useRef(false)
+  useEffect(() => {
+    if (resume || !initialTemplateId || openedRef.current) return
+    openedRef.current = true
+    chooseTemplate(initialTemplateId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialTemplateId, resume])
+
   // Reopen a saved template from its sidecar (the library's "Edit"). Applied once
   // per distinct sidecar; opens clean, and a missing logo doesn't block the text.
   useEffect(() => {
@@ -281,14 +296,14 @@ export function SvgTemplateEditor({
     if (!t) return
     setSelectedId(id)
     setSide('front')
-    const fresh: EditorState = { values: { ...t.defaults }, logos: NO_LOGOS }
+    const fresh: EditorState = { values: { ...t.defaults, ...prefill }, logos: NO_LOGOS }
     history.reset(fresh)
     setSavedSnapshot(fingerprint(fresh))
   }
 
   /** Reset is itself an undo step, so a slip of the mouse doesn't lose work. It resets the text; logos stay. */
   function resetToDefaults() {
-    if (template && state) history.set({ ...state, values: { ...template.defaults } })
+    if (template && state) history.set({ ...state, values: { ...template.defaults, ...prefill } })
   }
 
   function backToTemplates() {
@@ -535,7 +550,7 @@ export function SvgTemplateEditor({
             <Button onClick={onBackToOptions}>Done</Button>
           )}
           <Button variant="outline" onClick={() => setConfirmFrontUrl(null)}>
-            Back to templates
+            Keep editing
           </Button>
         </div>
       </div>
@@ -543,6 +558,15 @@ export function SvgTemplateEditor({
   }
 
   /* ----------------------------- Chooser step ----------------------------- */
+  // Opened on one template (or reopening a saved one): wait for it rather than
+  // flashing the full chooser.
+  if ((!template || !values) && (resume || initialTemplateId)) {
+    return (
+      <p role="status" className="py-10 text-center text-sm text-ink-2">
+        Loading…
+      </p>
+    )
+  }
   if (!template || !values) {
     return (
       <div className="space-y-6">
@@ -600,15 +624,19 @@ export function SvgTemplateEditor({
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => guard(backToTemplates)}
-          className="-ml-2 text-ink-2 hover:text-ink"
-        >
-          <ArrowLeft className="mr-1.5 h-4 w-4" />
-          All templates
-        </Button>
+        {onBackToOptions ? (
+          <span />
+        ) : (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => guard(backToTemplates)}
+            className="-ml-2 text-ink-2 hover:text-ink"
+          >
+            <ArrowLeft className="mr-1.5 h-4 w-4" />
+            All templates
+          </Button>
+        )}
         <div className="flex items-center gap-1">
           <Button
             variant="ghost"

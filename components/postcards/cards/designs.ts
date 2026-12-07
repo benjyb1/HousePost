@@ -99,7 +99,7 @@ export const CARD_DESIGNS: CardDesign[] = [
     name: 'Soft Classic',
     family: 'serif',
     drive: 'bg',
-    photo: 840,
+    photo: { w: CARD_W - c(54), h: CARD_H },
     head: 'Welcome home.',
     bhead: 'Hello from just down the road.',
     pals: [
@@ -268,7 +268,7 @@ export const CARD_DESIGNS: CardDesign[] = [
     name: 'Your Photo',
     family: 'sans',
     drive: 'bg',
-    photo: 1819,
+    photo: { w: CARD_W, h: c(51) },
     head: 'Hello, neighbour.',
     bhead: 'Hello from just down the road.',
     pals: [

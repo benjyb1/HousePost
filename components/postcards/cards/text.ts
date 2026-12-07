@@ -127,8 +127,10 @@ export function layout(s: TextSpec, edit: boolean): LaidOut | null {
     lines = wrap(text, s.face, size, s.w, ls)
   }
   if (s.balance && lines.length > 1 && fits(lines, size)) {
-    // Narrow the box as far as it goes without adding a line.
-    let lo = s.w * 0.4
+    // Narrow the box as far as it goes without adding a line, and never
+    // narrower than the longest word, which would split it.
+    const longest = Math.max(...text.split(/\s+/).filter(Boolean).map((word) => measure(word, s.face, size, ls)))
+    let lo = Math.max(s.w * 0.4, Math.min(longest, s.w))
     let hi = s.w
     for (let i = 0; i < 14; i++) {
       const mid = (lo + hi) / 2

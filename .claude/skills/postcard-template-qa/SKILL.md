@@ -15,6 +15,7 @@ the trim or clip at the back's fold. This skill catches that before it prints.
 ## When to use
 
 - After editing `components/postcards/svg-templates/templates.ts`.
+- After editing the drawn card designs in `components/postcards/cards/` (`designs.ts`, `drawings.ts`, `text.ts`).
 - Before merging or shipping a template change.
 - When a card looks wrong: text cut off, running off the edge, crossing a frame.
 
@@ -37,6 +38,14 @@ It prints a per-template overflow report (each `<text>` measured with a
 conservative glyph factor) and writes a contact sheet HTML (path is printed)
 showing every front and back at BOTH default and stress-test (deliberately long)
 content, with trim/safe/fold guides overlaid. Open it and check each card.
+
+The eight drawn card designs (`components/postcards/cards`) are checked in the
+same run. Their text is laid out with the real glyph widths of the two card
+fonts, so the checker measures each line exactly with `measure()` instead of
+estimating. Each design runs at default words, stress words (every field at its
+maximum length), extreme words (all `W`, which forces shrink-and-cut), with a
+logo, and in every colour pair. Text inside a drawing (`data-art`) is skipped.
+On the back, anything within 71px of the fold is a warning.
 
 ## Checklist — every template, front and back, at default AND stress values
 
