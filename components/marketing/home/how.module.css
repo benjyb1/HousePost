@@ -1,0 +1,1065 @@
+/* "How it works": the 19s demo beside the step list (HowItWorks.tsx). */
+
+.demo {
+  position: relative;
+  aspect-ratio: 6 / 5;
+  border-radius: calc(8px * var(--round));
+  overflow: hidden;
+  background: var(--color-paper);
+  box-shadow: 0 0 0 1px var(--color-line), 0 22px 44px -28px rgb(var(--shadow-rgb) / 0.45);
+}
+/* a fixed 480 x 400 stage, scaled to the box */
+.ds {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 480px;
+  height: 400px;
+  transform-origin: 0 0;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  line-height: 1.35;
+}
+.ds * {
+  box-sizing: border-box;
+}
+.ds p {
+  margin: 0;
+}
+
+/* the app bar: the real logo, and tabs that follow the scene */
+.bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  background: var(--color-paper-hi);
+  border-bottom: 1px solid var(--color-line);
+}
+.brand {
+  display: flex;
+}
+.brand > * {
+  --lh: 13px !important;
+}
+.tabs {
+  margin-left: auto;
+  display: flex;
+  gap: 2px;
+}
+.tabs > span {
+  position: relative;
+  padding: 5px 9px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--color-ink-2);
+}
+.tabs i {
+  position: absolute;
+  inset: 0;
+  background: var(--color-paper-mid);
+  border-radius: calc(5px * var(--round));
+  opacity: 0;
+}
+.tabs em {
+  position: relative;
+  font-style: normal;
+}
+
+/* every screen fills the stage below the bar */
+.scene {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 44px;
+  bottom: 0;
+  background: var(--color-paper);
+  opacity: 0;
+}
+.h {
+  position: absolute;
+  left: 18px;
+  top: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.hNote {
+  position: absolute;
+  right: 18px;
+  top: 17px;
+  font-size: 11.5px;
+  color: var(--color-ink-2);
+}
+.lab {
+  position: absolute;
+  left: 18px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-ink-2);
+}
+
+/* title cards between the steps */
+.tIn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.title {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #fff;
+  opacity: 0;
+  text-align: center;
+}
+.title.first {
+  opacity: 1;
+}
+.num {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--color-navy);
+  color: #fff;
+  font: var(--heading-weight) 22px/1 var(--font-display);
+}
+.tt {
+  font: var(--heading-weight) 30px/1.1 var(--font-display);
+  letter-spacing: -0.025em;
+  color: var(--color-ink);
+}
+.big {
+  font-size: 44px;
+  max-width: 8em;
+}
+.white {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 1a. upload or browse */
+.tile {
+  position: absolute;
+  top: 56px;
+  width: 214px;
+  height: 196px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1.5px dashed var(--color-oat-deep);
+  border-radius: calc(8px * var(--round));
+  background: var(--color-paper-hi);
+  text-align: center;
+}
+.tile b {
+  position: relative;
+  font-size: 14px;
+  font-weight: 600;
+}
+.tile span {
+  position: relative;
+  font-size: 11px;
+  color: var(--color-ink-2);
+}
+.tile svg {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  color: var(--color-navy);
+}
+.tileHi {
+  position: absolute;
+  inset: -1.5px;
+  border: 1.5px solid var(--color-navy);
+  border-radius: calc(8px * var(--round));
+  background: var(--color-paper-mid);
+  opacity: 0;
+}
+
+/* 1b. the design grid */
+.gCard {
+  position: absolute;
+  width: 140px;
+}
+.gName {
+  margin-top: 7px !important;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--color-ink-2);
+}
+.ring {
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  width: 150px;
+  height: 109px;
+  border: 2px solid var(--color-navy);
+  border-radius: calc(4px * var(--round));
+  opacity: 0;
+}
+
+/* 1c. the editor */
+.edCard {
+  position: absolute;
+  left: 18px;
+  top: 42px;
+  width: 288px;
+  transform-origin: 30% 30%;
+}
+.edCap {
+  position: absolute;
+  left: 18px;
+  top: 260px;
+  font-size: 11px;
+  color: var(--color-ink-2);
+}
+.panel {
+  position: absolute;
+  left: 324px;
+  right: 18px;
+  top: 42px;
+}
+.panel .lab {
+  position: static;
+  margin-bottom: 7px;
+}
+.logoBtn {
+  position: relative;
+  height: 44px;
+  margin-bottom: 20px;
+  border: 1.5px dashed var(--color-oat-deep);
+  border-radius: calc(6px * var(--round));
+  background: var(--color-paper-hi);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.logoBtn > span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+}
+.logoBtn > span + span {
+  opacity: 0;
+}
+.miniLogo {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #efe5cf;
+  color: #3d5245;
+  font: 400 9px/1 var(--font-card), Georgia, serif;
+}
+.swatches {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  height: 26px;
+}
+.swatches > span {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+}
+.swRing {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--color-navy);
+  border-radius: 50%;
+}
+.useBtn {
+  margin-top: 26px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: calc(6px * var(--round));
+  background: var(--color-navy);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+/* 2. set your patch */
+.input {
+  position: absolute;
+  left: 18px;
+  top: 64px;
+  width: 190px;
+  height: 34px;
+  border: 1px solid var(--color-line);
+  border-radius: calc(6px * var(--round));
+  background: var(--color-paper-hi);
+}
+.inputOn {
+  position: absolute;
+  inset: -1px;
+  border: 1.5px solid var(--color-navy);
+  border-radius: calc(6px * var(--round));
+  opacity: 0;
+}
+.typed {
+  position: absolute;
+  left: 11px;
+  top: 0;
+  line-height: 32px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: pre;
+}
+.typed span {
+  opacity: 0;
+}
+.caret {
+  position: absolute;
+  left: 11px;
+  top: 9px;
+  width: 1.5px;
+  height: 15px;
+  background: var(--color-ink);
+  opacity: 0;
+}
+.val {
+  position: absolute;
+  top: 116px;
+  left: 18px;
+  width: 190px;
+  height: 14px;
+}
+.val span {
+  position: absolute;
+  right: 0;
+  top: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-ink);
+  opacity: 0;
+}
+.val span:first-child {
+  opacity: 1;
+}
+.slider {
+  position: absolute;
+  left: 18px;
+  top: 144px;
+  width: 190px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-oat);
+}
+.fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+  border-radius: 2px;
+  background: var(--color-navy);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+.thumb {
+  position: absolute;
+  left: -8px;
+  top: -7px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--color-navy);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
+}
+.chips {
+  position: absolute;
+  left: 18px;
+  top: 194px;
+  width: 190px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.chip {
+  position: relative;
+  height: 28px;
+  padding: 0 11px;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--color-oat-deep);
+  border-radius: 14px;
+  background: var(--color-paper-hi);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.chipOn {
+  position: absolute;
+  inset: -1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 14px;
+  background: var(--color-navy);
+  color: #fff;
+}
+.chipOn svg {
+  width: 10px;
+  height: 10px;
+}
+.map {
+  position: absolute;
+  left: 226px;
+  top: 40px;
+  width: 236px;
+  height: 296px;
+  border-radius: calc(8px * var(--round));
+  overflow: hidden;
+  background: var(--color-map-ground);
+  box-shadow: 0 0 0 1px var(--color-line);
+}
+.streets {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.circle {
+  position: absolute;
+  left: 118px;
+  top: 148px;
+  width: 0;
+  height: 0;
+}
+.circle i {
+  position: absolute;
+  left: -112px;
+  top: -112px;
+  width: 224px;
+  height: 224px;
+  border-radius: 50%;
+  background: rgb(15 31 61 / 0.07);
+  border: 1.5px dashed rgb(15 31 61 / 0.55);
+  transform: scale(0.2);
+}
+.pin {
+  position: absolute;
+  left: 107px;
+  top: 120px;
+  width: 22px;
+  height: 28px;
+  opacity: 0;
+}
+.mHouse {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  margin: -7.5px 0 0 -7.5px;
+  color: color-mix(in srgb, var(--color-navy) 45%, transparent);
+}
+
+/* 3. pick your targets */
+.list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 40px;
+  height: 260px;
+  overflow: hidden;
+  border-top: 1px solid var(--color-line);
+}
+.rows {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+}
+.row {
+  position: relative;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--color-line);
+}
+.tint {
+  position: absolute;
+  inset: 0;
+  background: var(--color-orange-tint);
+  opacity: 0;
+}
+.cb {
+  position: relative;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid var(--color-muted);
+  border-radius: 3px;
+  background: var(--color-paper-hi);
+}
+.cb i {
+  position: absolute;
+  inset: -1.5px;
+  border-radius: 3px;
+  opacity: 0;
+  background: var(--color-orange) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5' fill='none' stroke='%230f1f3d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat;
+}
+.addr {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.addr b {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.addr span {
+  font-size: 10px;
+  color: var(--color-ink-2);
+}
+.price {
+  position: relative;
+  margin-left: auto;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  border-top: 1px solid var(--color-line);
+  background: var(--color-paper-hi);
+}
+.count {
+  position: relative;
+  flex: 1;
+  height: 16px;
+}
+.count span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--color-ink-2);
+  opacity: 0;
+  white-space: nowrap;
+}
+.count span:first-child {
+  opacity: 1;
+}
+.send {
+  position: relative;
+  width: 84px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: calc(6px * var(--round));
+  background: var(--color-button-off);
+  color: var(--color-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.send i {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: calc(6px * var(--round));
+  background: var(--color-navy);
+  color: #fff;
+  font-style: normal;
+  opacity: 0;
+}
+.toast {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  width: 200px;
+  margin-left: -100px;
+  padding: 8px 12px;
+  border-radius: calc(6px * var(--round));
+  background: var(--color-navy);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 500;
+  text-align: center;
+  opacity: 0;
+}
+
+/* 4. we handle the rest */
+.trackCard {
+  position: absolute;
+  left: 30px;
+  top: 108px;
+  width: 120px;
+}
+.track {
+  position: absolute;
+  left: 90px;
+  right: 90px;
+  top: 236px;
+  height: 2px;
+  background: var(--color-oat);
+}
+.seg {
+  position: absolute;
+  top: 0;
+  height: 2px;
+  width: 50%;
+  background: var(--color-navy);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+.stop {
+  position: absolute;
+  top: -6px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: var(--color-paper);
+  border: 2px solid var(--color-oat-deep);
+}
+.stop i {
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  background: var(--color-navy);
+  opacity: 0;
+}
+.stopName {
+  position: absolute;
+  top: 16px;
+  width: 90px;
+  margin-left: -45px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--color-ink-2);
+}
+.line {
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  top: 300px;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--color-ink-2);
+  opacity: 0;
+}
+
+.cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  width: 22px;
+  height: 22px;
+  opacity: 0;
+  transform-origin: 4px 2px;
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.25));
+}
+
+/* ---------- Postcards (A6, 148 x 105), after the Paper look's shelf ---------- */
+.pc {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 148 / 105;
+  container-type: inline-size;
+}
+.face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 0.6cqw;
+  box-shadow: 0 0.3cqw 0.6cqw rgb(58 42 20 / 0.12), 0 2.2cqw 4.4cqw -1.4cqw rgb(58 42 20 / 0.34);
+}
+.serif {
+  font-family: var(--font-card), "Iowan Old Style", Palatino, Georgia, serif;
+  font-weight: 400;
+}
+.brandLine {
+  position: absolute;
+  font: 600 2.5cqw/1.35 var(--font-sans);
+}
+.brandLine span {
+  display: block;
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+/* Soft Classic */
+.pcA {
+  background: #f4efe6;
+}
+.pcA .photo {
+  position: absolute;
+  left: 4.4cqw;
+  top: 4.4cqw;
+  bottom: 4.4cqw;
+  width: 50cqw;
+  overflow: hidden;
+  border-radius: 0.3cqw;
+}
+.pcA .photo img {
+  object-fit: cover;
+  object-position: 50% 55%;
+}
+.pcA .t {
+  position: absolute;
+  left: 60cqw;
+  top: 20cqw;
+  right: 4cqw;
+  font-size: 9cqw;
+  line-height: 0.92;
+  letter-spacing: -0.01em;
+  color: #22313c;
+}
+.pcA .mono {
+  position: absolute;
+  left: 60cqw;
+  top: 6cqw;
+  font-size: 4.6cqw;
+  color: #2a3a46;
+}
+.pcA .brandLine {
+  left: 60cqw;
+  bottom: 6cqw;
+  color: #22313c;
+}
+
+/* Georgian Green (the one that gets picked) */
+.pcB {
+  background: #3d5245;
+  color: #efe5cf;
+}
+.door {
+  position: absolute;
+  left: 9cqw;
+  bottom: 0;
+  width: 25cqw;
+  height: 57cqw;
+  border: 0.8cqw solid #efe5cf;
+  border-bottom: 0;
+  border-radius: 12.5cqw 12.5cqw 0 0;
+}
+.fan {
+  position: absolute;
+  top: 2cqw;
+  left: 2cqw;
+  right: 2cqw;
+  height: 9.7cqw;
+  border: 0.5cqw solid #efe5cf;
+  border-radius: 9.7cqw 9.7cqw 0 0;
+  overflow: hidden;
+}
+.fan i {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 0.42cqw;
+  height: 12cqw;
+  margin-left: -0.21cqw;
+  background: #efe5cf;
+  transform-origin: 50% 100%;
+}
+.fan b {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 4.4cqw;
+  height: 2.2cqw;
+  margin-left: -2.2cqw;
+  border-radius: 2.2cqw 2.2cqw 0 0;
+  background: #efe5cf;
+}
+.panels {
+  position: absolute;
+  top: 15cqw;
+  left: 2.6cqw;
+  right: 2.6cqw;
+  bottom: 3cqw;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1.25fr;
+  gap: 3.4cqw 1.8cqw;
+}
+.panels i {
+  border: 0.4cqw solid #efe5cf;
+}
+.slot {
+  position: absolute;
+  left: 50%;
+  top: 30.6cqw;
+  width: 9cqw;
+  height: 1.9cqw;
+  margin-left: -4.5cqw;
+  border: 0.42cqw solid #efe5cf;
+  border-radius: 0.3cqw;
+}
+.pcB .t {
+  position: absolute;
+  left: 44cqw;
+  right: 6cqw;
+  top: 10cqw;
+  font-size: 7.6cqw;
+  line-height: 1;
+}
+.pcB .brandLine {
+  left: 44cqw;
+  bottom: 6.4cqw;
+}
+.badge {
+  position: absolute;
+  right: 6cqw;
+  bottom: 6cqw;
+  width: 12cqw;
+  height: 12cqw;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #efe5cf;
+  color: #23302a;
+  font-size: 4cqw;
+  line-height: 1;
+}
+
+/* Plaster Pink */
+.pcC {
+  background: #ebc7b6;
+}
+.floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 11cqw;
+  background: #dbad98;
+}
+.mirror {
+  position: absolute;
+  left: 53cqw;
+  top: 6.5cqw;
+  width: 18cqw;
+  height: 31cqw;
+  background: #cf9a3e;
+  border-radius: 9cqw 9cqw 0.5cqw 0.5cqw;
+}
+.mirror::after {
+  content: "";
+  position: absolute;
+  inset: 1.5cqw;
+  background: #f2e2c4;
+  border-radius: 7.5cqw 7.5cqw 0.3cqw 0.3cqw;
+}
+.sofa {
+  position: absolute;
+  left: 22cqw;
+  width: 57cqw;
+  bottom: 8cqw;
+  height: 23cqw;
+}
+.sofa i {
+  position: absolute;
+  background: #2d5560;
+}
+.sofa .back {
+  left: 4.5cqw;
+  right: 4.5cqw;
+  top: 0;
+  height: 14cqw;
+  border-radius: 3cqw 3cqw 0.4cqw 0.4cqw;
+}
+.sofa .seat {
+  left: 4.5cqw;
+  right: 4.5cqw;
+  top: 12cqw;
+  height: 7cqw;
+  background: #244952;
+  border-radius: 0.9cqw;
+}
+.sofa .armL,
+.sofa .armR {
+  top: 7cqw;
+  width: 7.5cqw;
+  height: 12cqw;
+  border-radius: 3.75cqw 3.75cqw 0.9cqw 0.9cqw;
+}
+.sofa .armL {
+  left: 0;
+}
+.sofa .armR {
+  right: 0;
+}
+.sofa .cush {
+  left: 9cqw;
+  top: 6.4cqw;
+  width: 9.5cqw;
+  height: 7.4cqw;
+  background: #e2ae4f;
+  border-radius: 1.6cqw;
+  transform: rotate(-8deg);
+}
+.pcC .t {
+  position: absolute;
+  left: 7cqw;
+  top: 7.5cqw;
+  font-size: 9cqw;
+  line-height: 0.95;
+  color: #1f3d45;
+}
+.pcC .brandLine {
+  left: 7cqw;
+  bottom: 3.4cqw;
+  color: #1f3d45;
+}
+
+/* Navy Frame */
+.pcD {
+  background: #1f3350;
+  color: #f2ead9;
+}
+.frame {
+  position: absolute;
+  inset: 4.5cqw;
+  border: 0.4cqw solid rgb(242 234 217 / 0.7);
+}
+.pcD .t {
+  position: absolute;
+  left: 10cqw;
+  right: 10cqw;
+  top: 17cqw;
+  font-size: 9.4cqw;
+  line-height: 0.98;
+  text-align: center;
+}
+.pcD .brandLine {
+  left: 0;
+  right: 0;
+  bottom: 9cqw;
+  text-align: center;
+}
+
+/* Sage Arch */
+.pcE {
+  background: #efe9dc;
+  color: #3f5a4a;
+}
+.arch {
+  position: absolute;
+  left: 8cqw;
+  top: 10cqw;
+  bottom: 10cqw;
+  width: 30cqw;
+  border: 0.9cqw solid #7d9784;
+  border-radius: 15cqw 15cqw 0.5cqw 0.5cqw;
+  background: #dfe6d6;
+}
+.arch::before,
+.arch::after {
+  content: "";
+  position: absolute;
+  background: #7d9784;
+}
+.arch::before {
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 0.7cqw;
+  margin-left: -0.35cqw;
+}
+.arch::after {
+  left: 0;
+  right: 0;
+  top: 52%;
+  height: 0.7cqw;
+}
+.pcE .t {
+  position: absolute;
+  left: 46cqw;
+  right: 6cqw;
+  top: 16cqw;
+  font-size: 9cqw;
+  line-height: 0.95;
+}
+.pcE .brandLine {
+  left: 46cqw;
+  bottom: 9cqw;
+}
+
+/* Terracotta Sun */
+.pcF {
+  background: #a9573a;
+  color: #f6e6d3;
+}
+.sun {
+  position: absolute;
+  right: -8cqw;
+  bottom: -14cqw;
+  width: 52cqw;
+  height: 52cqw;
+  border-radius: 50%;
+  background: #d9894f;
+}
+.pcF .t {
+  position: absolute;
+  left: 7cqw;
+  top: 8cqw;
+  font-size: 11cqw;
+  line-height: 0.92;
+}
+.pcF .brandLine {
+  left: 7cqw;
+  bottom: 7cqw;
+}
+
+/* the step list beside the demo: the step that is playing gets a navy bar */
+.step {
+  position: relative;
+}
+.stepBar {
+  position: absolute;
+  left: -18px;
+  top: 22px;
+  bottom: 22px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--color-navy);
+  opacity: 0;
+}
