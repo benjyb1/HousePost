@@ -6,11 +6,10 @@ import { LandRegistryAttribution } from '@/components/layout/LandRegistryAttribu
 import { TradeRoller } from '@/components/marketing/home/TradeRoller'
 import { MonthMap } from '@/components/marketing/home/MonthMap'
 import { DemoLoop } from '@/components/marketing/home/DemoLoop'
-import { TryIt } from '@/components/marketing/home/TryIt'
+import { HeroLookup } from '@/components/marketing/home/HeroLookup'
 import styles from '@/components/marketing/home/home.module.css'
 // Static imports give the photos hashed URLs, so browsers and the CDN can
 // cache them for good.
-import aerialTerraces from '@/public/home/aerial-terraces.jpg'
 import letterbox from '@/public/home/letterbox.jpg'
 
 // Trade terms live in the title/description so queries like
@@ -29,7 +28,8 @@ function Tick() {
   )
 }
 
-// Freddie's six sections, in his order (22 Nov 2026), in Paper's design language.
+// Freddie's sections, in his order (22 Nov 2026), in Paper's design language. His
+// "Try it yourself" lookup now lives in the hero (Benjy, 7 Dec 2026).
 export default function HomePage() {
   return (
     <div className={styles.page}>
@@ -44,27 +44,20 @@ export default function HomePage() {
       </nav>
 
       <main>
-        {/* 1. hero */}
-        <section className={styles.hero} aria-labelledby="strap">
-          <Image
-            className={styles.heroPhoto}
-            src={aerialTerraces}
-            alt=""
-            fill
-            priority
-            quality={65}
-            sizes="100vw"
-          />
-          <div className={styles.heroScrim} />
-          <div className={`${styles.heroBody} ${styles.onDark}`}>
+        {/* 1. hero: the title on the left, the homes-sold lookup on the right (Benjy picked J, 7 Dec 2026) */}
+        <section className={styles.hero} aria-labelledby="hero-h">
+          <div>
             <TradeRoller />
-            <p className={styles.clear}>
+            <h1 className={styles.heroH} id="hero-h">
               Target newly <span className={styles.nw}>moved-in</span> homeowners near&nbsp;you.
-            </p>
+            </h1>
+            <p className={styles.heroP}>Each month, pick from the homes just sold near you and we post your card to the new owners.</p>
             <div className={styles.ctaRow}>
-              <Link className={styles.btn} href="/signup">Start for £15 a month</Link>
+              <Link className={`${styles.btn} ${styles.solid}`} href="/signup">Start for £15 a month</Link>
+              <a className={styles.textLink} href="#how">See how it works</a>
             </div>
           </div>
+          <HeroLookup />
         </section>
 
         {/* 2. the animation */}
@@ -78,10 +71,7 @@ export default function HomePage() {
 
         {/* 3. pricing */}
         <section className={styles.pricing} id="pricing" aria-labelledby="price-h">
-          <div className={styles.pricingPhoto}>
-            <Image src={letterbox} alt="Post pushed through the letterbox of a painted front door" fill sizes="(max-width: 899px) 100vw, 42vw" />
-          </div>
-          <div className={`${styles.pricingBody} ${styles.onDark}`}>
+          <div className={styles.pricingBody}>
             <h2 className={styles.price} id="price-h">£15 a month</h2>
             <p>Five postcards included every month, printed and posted. Extra cards are £1.50 each.</p>
             <ul className={styles.ticks}>
@@ -89,8 +79,11 @@ export default function HomePage() {
               <li><Tick />Cancel anytime</li>
             </ul>
             <div className={styles.ctaRow}>
-              <Link className={styles.btn} href="/signup">Start for £15 a month</Link>
+              <Link className={`${styles.btn} ${styles.solid}`} href="/signup">Start for £15 a month</Link>
             </div>
+          </div>
+          <div className={styles.pricingPhoto}>
+            <Image src={letterbox} alt="Post pushed through the letterbox of a painted front door" fill sizes="(max-width: 899px) 100vw, 50vw" />
           </div>
         </section>
 
@@ -107,26 +100,16 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 5. try it yourself */}
-        <section className={styles.try} id="try" aria-labelledby="try-h">
-          <div className={styles.tryIn}>
-            <h2 className={styles.secH} id="try-h">Try it yourself</h2>
-            <p className={styles.secP}>Put in your office postcode to see how many homes have sold near you.</p>
-            <TryIt />
-            <p className={styles.trySrc}>
-              Counts are sales within 5 miles in the latest month of data. The estimate uses research by Zoopla with Opinium,
-              published in February 2025: 44% of buyers renovated within their first year of moving in.
-            </p>
-          </div>
-        </section>
-
-        {/* 6. sign up */}
+        {/* 5. sign up, with the name set very large underneath */}
         <section className={styles.cta} aria-labelledby="cta-h">
-          <h2 id="cta-h">Be the first name through their door.</h2>
-          <div className={styles.ctaSide}>
-            <Link className={styles.btn} href="/signup">Sign up today</Link>
-            <span>£15 a month. Cancel anytime.</span>
+          <div className={styles.ctaIn}>
+            <h2 id="cta-h">Be the first name through their door.</h2>
+            <div className={styles.ctaSide}>
+              <Link className={`${styles.btn} ${styles.solid}`} href="/signup">Sign up today</Link>
+              <span>£15 a month. Cancel anytime.</span>
+            </div>
           </div>
+          <p className={styles.word} aria-hidden="true">Housepost</p>
         </section>
       </main>
 

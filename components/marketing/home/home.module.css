@@ -60,11 +60,29 @@
   padding: 0 18px;
   font-size: 15px;
 }
-.onDark .btn {
-  color: #fff;
+/* the main call to action: solid navy, as in the J mockup */
+.solid {
+  border-radius: calc(3px * var(--round));
+  border-color: var(--color-navy);
+  background: var(--color-navy);
+  color: var(--color-paper);
 }
-.onDark .btn:hover {
-  background: #fff;
+.solid:hover {
+  background: var(--color-navy-hi);
+  border-color: var(--color-navy-hi);
+}
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 6px;
+}
+.textLink:hover {
   color: var(--color-navy);
 }
 
@@ -103,56 +121,52 @@
   color: var(--color-navy);
 }
 
-/* 1. hero */
+/* 1. hero: title left, the homes-sold lookup right, on linen with a soft
+   light on the wall behind the shelf */
 .hero {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: clamp(560px, 46vw, 700px);
-  color: #fff;
-  overflow: hidden;
-  background: var(--color-band);
-}
-.heroPhoto {
-  object-fit: cover;
-  object-position: 50% 68%;
-}
-.heroScrim {
-  position: absolute;
-  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 64px;
+  align-items: center;
+  padding: 96px var(--edge) 104px;
   background:
-    linear-gradient(90deg, rgb(var(--scrim-rgb) / 0.8) 0%, rgb(var(--scrim-rgb) / 0.62) 38%, rgb(var(--scrim-rgb) / 0.18) 72%, rgb(var(--scrim-rgb) / 0.05) 100%),
-    linear-gradient(0deg, rgb(var(--scrim-rgb) / 0.38) 0%, rgb(var(--scrim-rgb) / 0) 42%);
+    radial-gradient(55% 75% at 76% 48%, color-mix(in srgb, var(--color-paper-hi) 75%, transparent), transparent 72%),
+    var(--color-linen);
 }
-.heroBody {
-  position: relative;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 64px var(--edge) 76px;
+.kicker {
+  margin: 0 0 22px;
+  font-size: clamp(17px, 1.45vw, 20px);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-ink-2);
 }
-.strap {
+.heroH {
   margin: 0;
-  font-family: var(--font-display);
-  font-weight: var(--heading-weight);
-  font-size: clamp(44px, 7.6vw, 118px);
-  line-height: 1.04;
+  font: var(--heading-weight) clamp(44px, 5.2vw, 74px)/1.02 var(--font-display);
   letter-spacing: -0.03em;
+  max-width: 12ch;
 }
-.line {
-  display: block;
+.heroP {
+  margin: 24px 0 0;
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--color-ink-2);
+  max-width: 34ch;
 }
+
 /* The trade word sits on an eight-sided drum (one face per word in
    TradeRoller), seen through a slot one line high. --r is the distance from
    the drum's axle to a face: half a line / tan(180deg / 8). A far viewpoint
    (8em) keeps the curve without making the words lean as they turn. */
 .roll {
   --r: 1.2554em;
-  display: block;
+  display: inline-block;
   position: relative;
+  width: 9.6em;
   height: 1.04em;
-  color: var(--color-orange);
+  vertical-align: -0.2em;
+  color: var(--color-orange-deep);
+  font-weight: 700;
 }
 .rollWin {
   position: absolute;
@@ -183,18 +197,12 @@
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
 }
-.clear {
-  margin: clamp(22px, 2.6vw, 36px) 0 0;
-  font-size: clamp(18px, 1.72vw, 25px);
-  font-weight: 500;
-  line-height: 1.3;
-  max-width: 30em;
-}
 .ctaRow {
-  margin-top: clamp(30px, 3.4vw, 46px);
+  margin-top: clamp(30px, 3.4vw, 40px);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 24px;
+  gap: 14px 28px;
 }
 
 /* shared section type */
@@ -255,23 +263,23 @@
   opacity: 0;
 }
 
-/* 3. pricing */
+/* 3. pricing: a quiet paper panel beside the letterbox photo */
 .pricing {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  background: var(--color-band);
-  color: var(--color-on-band);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  background: var(--color-paper-hi);
+  border-block: 1px solid var(--color-line);
 }
 .pricingPhoto {
   position: relative;
-  min-height: 540px;
+  min-height: clamp(440px, 42vw, 620px);
 }
 .pricingPhoto img {
   object-fit: cover;
-  object-position: 50% 55%;
+  object-position: 50% 62%;
 }
 .pricingBody {
-  padding: 96px var(--edge) 96px 72px;
+  padding: 96px 72px 96px var(--edge);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -285,7 +293,7 @@
   margin: 24px 0 0;
   font-size: 19px;
   line-height: 1.5;
-  color: var(--color-on-navy-2);
+  color: var(--color-ink-2);
   max-width: 25em;
 }
 .ticks {
@@ -296,6 +304,7 @@
   flex-wrap: wrap;
   gap: 10px 28px;
   font-size: 16px;
+  color: var(--color-ink-2);
 }
 .ticks li {
   display: flex;
@@ -318,18 +327,18 @@
 }
 .howSteps {
   list-style: none;
-  margin: 30px 0 0;
+  margin: 26px 0 0;
   padding: 0;
-  display: grid;
-  gap: 22px;
 }
 .howSteps li {
   display: grid;
-  grid-template-columns: 26px minmax(0, 1fr);
-  column-gap: 10px;
+  grid-template-columns: 28px minmax(0, 1fr);
+  column-gap: 12px;
+  padding: 22px 0;
+  border-top: 1px solid var(--color-line);
 }
 .howSteps .n {
-  font: 600 16px/1.45 var(--font-sans);
+  font: 500 15px/1.6 var(--font-sans);
   color: var(--color-ink-2);
   font-variant-numeric: tabular-nums;
 }
@@ -347,71 +356,12 @@
   margin-top: 2px;
 }
 
-/* 5. try it yourself */
-.try {
-  background: var(--color-linen);
-  padding: 112px var(--edge);
-}
-.tryIn {
-  max-width: 780px;
-}
-.tryForm {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px;
-  margin-top: 28px;
-}
-.tryForm label {
-  display: block;
-  font-size: 13px;
-  color: var(--color-ink-2);
-  margin-bottom: 6px;
-}
-.tryInput {
-  min-height: 54px;
-  width: min(280px, 100%);
-  padding: 0 16px;
-  border: 1px solid var(--color-line-2);
-  border-radius: calc(3px * var(--round));
-  background: var(--color-paper-hi);
-  font: 500 18px/1 var(--font-sans);
-  color: var(--color-ink);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-}
-.tryInput::placeholder {
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--color-muted);
-}
-.tryErr {
-  margin: 12px 0 0;
-  font-size: 14px;
-  color: var(--color-error);
-}
-.tryOut {
-  margin: 32px 0 0;
-  font-size: clamp(22px, 2.2vw, 30px);
-  line-height: 1.35;
-  font-weight: 500;
-  max-width: 27em;
-  text-wrap: pretty;
-}
-.tryOut b {
-  font-weight: 700;
-}
-.trySrc {
-  margin: 16px 0 0;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--color-ink-2);
-  max-width: 62ch;
-}
-
-/* 6. sign up */
+/* 5. sign up, the name very large underneath */
 .cta {
-  padding: 120px var(--edge);
+  padding: 120px var(--edge) 40px;
+  overflow: hidden;
+}
+.ctaIn {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -433,6 +383,13 @@
 .ctaSide span {
   font-size: 14px;
   color: var(--color-ink-2);
+}
+.word {
+  margin: 96px 0 0;
+  font: var(--heading-weight) clamp(72px, 16.5vw, 250px)/0.8 var(--font-display);
+  letter-spacing: -0.05em;
+  color: var(--color-ink);
+  white-space: nowrap;
 }
 
 .foot {
@@ -483,6 +440,11 @@
   .page {
     --edge: max(20px, 4.5vw);
   }
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+    padding-block: 64px 72px;
+  }
   .reel {
     grid-template-columns: minmax(0, 1fr);
     gap: 32px;
@@ -499,16 +461,19 @@
   .pricingBody {
     padding: 72px var(--edge);
   }
+  .pricingPhoto {
+    min-height: 0;
+  }
   .how {
     grid-template-columns: minmax(0, 1fr);
     gap: 40px;
     padding-block: 88px;
   }
-  .try {
-    padding-block: 80px;
-  }
   .cta {
-    padding-block: 88px;
+    padding-block: 88px 24px;
+  }
+  .word {
+    margin-top: 64px;
   }
 }
 @media (max-width: 699px) {
@@ -522,35 +487,26 @@
     display: none;
   }
   .hero {
-    min-height: 0;
+    padding-block: 44px 56px;
   }
-  .heroScrim {
-    background: linear-gradient(180deg, rgb(var(--scrim-rgb) / 0.74) 0%, rgb(var(--scrim-rgb) / 0.58) 55%, rgb(var(--scrim-rgb) / 0.78) 100%);
+  .heroH {
+    font-size: clamp(38px, 10.5vw, 48px);
   }
-  .heroBody {
-    justify-content: flex-start;
-    padding: 40px var(--edge) 52px;
-  }
-  /* the widest line, "Tactical marketing", measures 7.76em; "interior designers" 7.39em */
-  .strap {
-    font-size: min(64px, calc((100vw - 2 * max(20px, 4.5vw)) / 7.95));
+  .heroP {
+    font-size: 17px;
   }
   .ctaRow {
     flex-direction: column;
     align-items: stretch;
+  }
+  .ctaRow .textLink {
+    justify-content: center;
   }
   .anim {
     aspect-ratio: 1 / 1;
   }
   .secP {
     font-size: 17px;
-  }
-  .tryForm {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .tryInput {
-    width: 100%;
   }
   .ctaSide {
     width: 100%;
@@ -566,7 +522,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .btn {
+  .btn,
+  .solid {
     transition: none;
   }
 }

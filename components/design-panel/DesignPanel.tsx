@@ -75,6 +75,8 @@ const MORE_LABELS: Partial<Record<ColourToken, string>> = {
   'map-road': 'Map: road',
   'map-road-edge': 'Map: road edge',
   'map-house': 'Map: houses',
+  shelf: 'Homepage shelf',
+  'shelf-edge': 'Homepage shelf, front edge',
 }
 
 // Google Fonts that suit the brief (clean, a bit editorial). "Other" takes any family name.

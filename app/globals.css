@@ -59,6 +59,8 @@
   --color-map-road: #f3e2a6;
   --color-map-road-edge: #dcc77f;
   --color-map-house: #cbc5b8;
+  --color-shelf: #e3d5bc;       /* the wooden shelf in the homepage hero */
+  --color-shelf-edge: #cdb994;
 }
 
 @theme inline {

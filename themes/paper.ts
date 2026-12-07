@@ -48,6 +48,8 @@ export const paper: Theme = {
     'map-road': '#f3e2a6',
     'map-road-edge': '#dcc77f',
     'map-house': '#cbc5b8',
+    shelf: '#e3d5bc',
+    'shelf-edge': '#cdb994',
   },
   fonts: { body: 'Hanken Grotesk', headings: 'Hanken Grotesk' },
   shape: { corners: 1, headingWeight: 600 },
