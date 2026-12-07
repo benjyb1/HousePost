@@ -5,7 +5,7 @@ import { Logo } from '@/components/brand/Logo'
 import { LandRegistryAttribution } from '@/components/layout/LandRegistryAttribution'
 import { TradeRoller } from '@/components/marketing/home/TradeRoller'
 import { MonthMap } from '@/components/marketing/home/MonthMap'
-import { DemoLoop } from '@/components/marketing/home/DemoLoop'
+import { HowItWorks } from '@/components/marketing/home/HowItWorks'
 import { HeroLookup } from '@/components/marketing/home/HeroLookup'
 import styles from '@/components/marketing/home/home.module.css'
 // Static imports give the photos hashed URLs, so browsers and the CDN can
@@ -62,16 +62,7 @@ export default function HomePage() {
 
         {/* 2. how it works */}
         <section className={styles.how} id="how" aria-labelledby="how-h">
-          <DemoLoop />
-          <div>
-            <h2 className={styles.secH} id="how-h">How it works</h2>
-            <ol className={styles.howSteps}>
-              <li><span className={styles.n}>1</span><div><b>Create your postcard</b><span className={styles.d}>Upload your own or use one of our easily customisable designs.</span></div></li>
-              <li><span className={styles.n}>2</span><div><b>Set your patch</b><span className={styles.d}>Enter your postcode, how far you&rsquo;re willing to travel and the types of homes you want to reach.</span></div></li>
-              <li><span className={styles.n}>3</span><div><b>Pick your targets</b><span className={styles.d}>New homeowners appear every month. Just choose the ones you want to target and click send.</span></div></li>
-              <li className={styles.rest}><span className={styles.n} aria-hidden="true" /><div><b>We handle the rest</b><span className={styles.d}>We print and post your card, updating you along the way.</span></div></li>
-            </ol>
-          </div>
+          <HowItWorks />
         </section>
 
         {/* 3. the rolling line, on its own */}
