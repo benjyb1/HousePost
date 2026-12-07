@@ -123,7 +123,7 @@ export default function HomePage() {
         </nav>
         <div className={styles.lic}>
           <LandRegistryAttribution className="" />
-          <p>Photos from Unsplash.</p>
+          <p>Photos from Unsplash. Videos from Pexels.</p>
         </div>
       </footer>
     </div>
