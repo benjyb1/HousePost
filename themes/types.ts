@@ -17,7 +17,7 @@ export const COLOUR_TOKENS = [
   'navy', 'navy-hi', 'navy-tint', 'navy-ink', 'on-navy-2', 'logo',
   // big dark sections (hero, pricing): navy in Paper, can differ from the buttons
   'band', 'on-band',
-  // highlight (orange in Paper: a targeted home, nothing else)
+  // highlight (light blue in Paper since 7 Dec 2026, still named orange: a targeted home, nothing else)
   'orange', 'orange-deep', 'orange-tint',
   // buttons and tracking
   'button-off', 'track-0', 'track-1', 'track-2',

@@ -1,6 +1,6 @@
 /* The Housepost homepage, in Paper's design language.
    Hanken Grotesk, paper/oat/linen neutrals, 3px corners, brand navy for Paper's green.
-   Orange (#ff7614) means one thing: a home that is targeted. */
+   The accent (light blue, still named --color-orange) means one thing: a home that is targeted. */
 
 .page {
   --edge: max(48px, calc((100% - 1344px) / 2 + 48px));
@@ -133,13 +133,6 @@
     radial-gradient(55% 75% at 76% 48%, color-mix(in srgb, var(--color-paper-hi) 75%, transparent), transparent 72%),
     var(--color-linen);
 }
-.kicker {
-  margin: 0 0 22px;
-  font-size: clamp(17px, 1.45vw, 20px);
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--color-ink-2);
-}
 .heroH {
   margin: 0;
   font: var(--heading-weight) clamp(44px, 5.2vw, 74px)/1.02 var(--font-display);
@@ -154,19 +147,31 @@
   max-width: 34ch;
 }
 
-/* The trade word sits on an eight-sided drum (one face per word in
-   TradeRoller), seen through a slot one line high. --r is the distance from
+/* 3. the rolling line, a section of its own on the hero's linen */
+.rollSec {
+  padding: 192px var(--edge) 184px;
+  background: var(--color-linen);
+}
+.rollLine {
+  margin: 0;
+  font: var(--heading-weight) clamp(44px, 7.4vw, 116px)/1.04 var(--font-display);
+  letter-spacing: -0.035em;
+  text-wrap: initial;
+}
+.line {
+  display: block;
+}
+
+/* The trade word sits on an eight-sided drum (TradeRoller writes the words
+   onto its faces), seen through a slot one line high. --r is the distance from
    the drum's axle to a face: half a line / tan(180deg / 8). A far viewpoint
    (8em) keeps the curve without making the words lean as they turn. */
 .roll {
   --r: 1.2554em;
-  display: inline-block;
+  display: block;
   position: relative;
-  width: 9.6em;
   height: 1.04em;
-  vertical-align: -0.2em;
   color: var(--color-orange-deep);
-  font-weight: 700;
 }
 .rollWin {
   position: absolute;
@@ -219,7 +224,14 @@
   max-width: 26em;
 }
 
-/* 2. the month-by-month map */
+.srcNote {
+  margin: 14px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--color-ink-2);
+}
+
+/* 5. the renovation stat beside the month-by-month map */
 .reel {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -263,23 +275,28 @@
   opacity: 0;
 }
 
-/* 3. pricing: a quiet paper panel beside the letterbox photo */
+/* 4. pricing: a paper card inside the page margins, the door photo on the right */
 .pricing {
+  padding: 120px var(--edge);
+}
+.pricingCard {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   background: var(--color-paper-hi);
-  border-block: 1px solid var(--color-line);
+  border: 1px solid var(--color-line);
+  border-radius: calc(3px * var(--round));
+  overflow: hidden;
 }
 .pricingPhoto {
   position: relative;
-  min-height: clamp(440px, 42vw, 620px);
+  min-height: clamp(420px, 38vw, 560px);
 }
 .pricingPhoto img {
   object-fit: cover;
-  object-position: 50% 62%;
+  object-position: 50% 40%;
 }
 .pricingBody {
-  padding: 96px 72px 96px var(--edge);
+  padding: 72px clamp(32px, 5vw, 72px);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -348,6 +365,9 @@
   font-weight: 600;
   line-height: 1.4;
 }
+.howSteps .rest b {
+  font-size: 19px;
+}
 .howSteps .d {
   display: block;
   font-size: 16px;
@@ -356,10 +376,11 @@
   margin-top: 2px;
 }
 
-/* 5. sign up, the name very large underneath */
+/* 6. sign up: navy and tall, so it stands apart from the page above */
 .cta {
-  padding: 120px var(--edge) 40px;
-  overflow: hidden;
+  padding: 168px var(--edge);
+  background: var(--color-band);
+  color: var(--color-on-band);
 }
 .ctaIn {
   display: flex;
@@ -369,7 +390,7 @@
   gap: 28px 48px;
 }
 .cta h2 {
-  font: var(--heading-weight) clamp(36px, 4.6vw, 64px)/1.04 var(--font-display);
+  font: var(--heading-weight) clamp(40px, 5vw, 72px)/1.04 var(--font-display);
   letter-spacing: -0.03em;
   margin: 0;
   max-width: 11em;
@@ -382,14 +403,16 @@
 }
 .ctaSide span {
   font-size: 14px;
-  color: var(--color-ink-2);
+  color: var(--color-on-navy-2);
 }
-.word {
-  margin: 96px 0 0;
-  font: var(--heading-weight) clamp(72px, 16.5vw, 250px)/0.8 var(--font-display);
-  letter-spacing: -0.05em;
-  color: var(--color-ink);
-  white-space: nowrap;
+/* the outline button, white, for the navy band */
+.onBand {
+  color: var(--color-on-band);
+  border-radius: calc(3px * var(--round));
+}
+.onBand:hover {
+  background: var(--color-on-band);
+  color: var(--color-band);
 }
 
 .foot {
@@ -451,18 +474,20 @@
     padding-block: 80px 72px;
   }
   .pricing {
+    padding-block: 72px;
+  }
+  .pricingCard {
     grid-template-columns: minmax(0, 1fr);
   }
   .pricingPhoto {
     min-height: 0;
-    aspect-ratio: 16 / 9;
-    order: 2;
+    aspect-ratio: 4 / 3;
   }
   .pricingBody {
-    padding: 72px var(--edge);
+    padding: 48px clamp(22px, 5vw, 40px);
   }
-  .pricingPhoto {
-    min-height: 0;
+  .rollSec {
+    padding-block: 96px 88px;
   }
   .how {
     grid-template-columns: minmax(0, 1fr);
@@ -470,10 +495,7 @@
     padding-block: 88px;
   }
   .cta {
-    padding-block: 88px 24px;
-  }
-  .word {
-    margin-top: 64px;
+    padding-block: 112px;
   }
 }
 @media (max-width: 699px) {
@@ -488,6 +510,10 @@
   }
   .hero {
     padding-block: 44px 56px;
+  }
+  /* the widest line, "Tactical marketing", measures about 7.8em */
+  .rollLine {
+    font-size: min(60px, calc((100vw - 2 * max(20px, 4.5vw)) / 7.95));
   }
   .heroH {
     font-size: clamp(38px, 10.5vw, 48px);

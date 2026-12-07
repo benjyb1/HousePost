@@ -17,7 +17,7 @@
   --color-signal: #6ee7b7;
 
   /* Paper design language (Nov 2026 redesign).
-     Natural neutrals, brand navy where Paper had green, orange only for "targeted". */
+     Natural neutrals, brand navy where Paper had green, light blue (the "orange" tokens) only for "targeted". */
   --color-paper: #f6f4ef;
   --color-paper-hi: #fdfcf9;
   --color-oat: #e6dcca;
@@ -31,9 +31,12 @@
   --color-navy-tint: #e4e9f2;
   --color-navy-ink: #13284f;
   --color-logo: #132251;
-  --color-orange: #ff7614;
-  --color-orange-deep: #e0620a;
-  --color-orange-tint: #fff0e3;
+  /* The accent. Still called "orange" in code, but light blue since 7 Dec 2026
+     (Freddie). It means a targeted home. -deep is for edges and large text,
+     because the light blue is too pale for small text. */
+  --color-orange: #7bc9ed;
+  --color-orange-deep: #2f86b4;
+  --color-orange-tint: #e7f5fc;
 
   /* Every colour the site uses is a token above or below, so a theme in
      themes/ can repaint the whole site. Don't hard-code hex in components. */

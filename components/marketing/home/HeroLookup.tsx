@@ -132,31 +132,27 @@ export function HeroLookup() {
           {/* an example card front, as a studio might send it */}
           <div className={s.front} aria-hidden="true">
             <Image src={room} alt="" fill sizes="(max-width: 899px) 40vw, 260px" />
-            <span>Welcome<br />home.</span>
+            <span>New<br />home.</span>
           </div>
 
           <div className={s.card} key={drop} aria-live="polite">
             <div className={s.top}>
               <span>Within {miles(where.radius)} of {where.postcode}</span>
-              <svg className={s.mark} viewBox="0 0 130 64" aria-hidden="true">
+              {/* the stamp, with the Housepost house on it in navy, and wavy lines where the address would go */}
+              <svg className={s.mark} viewBox="0 0 130 100" aria-hidden="true">
                 <g className={s.stamp}>
-                  <rect x="88" y="6" width="38" height="50" rx="1" />
-                  <svg x="95" y="17" width="24" height="24" viewBox="0 0 3000 3000">
+                  <rect x="90" y="3" width="36" height="46" rx="1" />
+                  <svg x="96" y="14" width="24" height="24" viewBox="0 0 3000 3000">
                     <path d={HOUSE_OUTLINE} fillRule="evenodd" />
-                    <path className={s.win} d={HOUSE_WINDOW} fillRule="evenodd" />
+                    <path d={HOUSE_WINDOW} fillRule="evenodd" />
                   </svg>
                 </g>
-                {/* the postmark, struck across the stamp */}
-                <g className={s.post} fill="none" strokeWidth="1.3">
-                  <circle cx="82" cy="32" r="19" />
-                  <circle cx="82" cy="32" r="14.5" />
-                  <path d="M8 23c6-4 10 4 16 0s10 4 16 0 10 4 16 0M8 32c6-4 10 4 16 0s10 4 16 0 10 4 16 0M8 41c6-4 10 4 16 0s10 4 16 0 10 4 16 0" />
-                </g>
+                <path className={s.addr} d="M28 66c6-3.5 10 3.5 16 0s10 3.5 16 0 10 3.5 16 0 10 3.5 16 0 10 3.5 16 0 10 3.5 16 0M28 79c6-3.5 10 3.5 16 0s10 3.5 16 0 10 3.5 16 0 10 3.5 16 0 10 3.5 16 0 10 3.5 16 0M60 92c6-3.5 10 3.5 16 0s10 3.5 16 0 10 3.5 16 0 10 3.5 16 0" />
               </svg>
             </div>
             <div className={s.mid}>
               {answer?.capped && <span className={s.more}>More than</span>}
-              <span className={s.num}>{shown === null ? ' ' : shown.toLocaleString('en-GB')}</span>
+              <span className={`${s.num} ${answer && answer.count >= 1000 ? s.numLong : ''}`}>{shown === null ? ' ' : shown.toLocaleString('en-GB')}</span>
               <span className={s.lede}>
                 {answer && answer.count === 0 ? 'homes sold in the latest month. A postcode nearer a town will show more.' : 'homes sold in the latest month'}
               </span>
@@ -164,8 +160,8 @@ export function HeroLookup() {
             <div className={s.foot}>
               {answer && answer.count > 0 ? (
                 <>
-                  <span>Average price {answer.averagePence !== null ? gbp(answer.averagePence) : 'not known'}</span>
                   <span>Around {est.toLocaleString('en-GB')} likely to renovate</span>
+                  <span>Average price {answer.averagePence !== null ? gbp(answer.averagePence) : 'not known'}</span>
                 </>
               ) : (
                 <span>&nbsp;</span>
@@ -177,10 +173,7 @@ export function HeroLookup() {
         <div className={s.shelf} aria-hidden="true" />
       </div>
 
-      <p className={s.src}>
-        HM Land Registry, latest month of data. The renovation estimate uses research by Zoopla with Opinium, February 2025: 44% of
-        buyers renovated within their first year.
-      </p>
+      <p className={s.src}>HM Land Registry (latest month) • Zoopla/Opinium (7 Feb 2025)</p>
     </div>
   )
 }

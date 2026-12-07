@@ -41,8 +41,8 @@ function tok(name: string, fallback: string) {
 }
 const NAVY = () => tok('--color-navy', '#0f1f3d')
 const INK = () => tok('--color-ink', '#1c2420')
-const ORANGE = () => tok('--color-orange', '#ff7614')
-const ORANGE_DEEP = () => tok('--color-orange-deep', '#e0620a')
+const ORANGE = () => tok('--color-orange', '#7bc9ed')
+const ORANGE_DEEP = () => tok('--color-orange-deep', '#2f86b4')
 const LINE_2 = () => tok('--color-line-2', '#cfc4b1')
 const CARD = () => tok('--color-paper-hi', '#ffffff')
 const LOCKED = () => tok('--color-oat-deep', '#d6d1c6')

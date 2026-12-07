@@ -8,7 +8,7 @@ import type { Theme } from './types'
 export const paper: Theme = {
   id: 'paper',
   name: 'Paper',
-  note: 'Warm off-white, navy, orange only for targeted homes.',
+  note: 'Warm off-white, navy, light blue only for targeted homes.',
   colours: {
     paper: '#f6f4ef',
     'paper-hi': '#fdfcf9',
@@ -33,9 +33,9 @@ export const paper: Theme = {
     logo: '#132251',
     band: '#0f1f3d',
     'on-band': '#f6f4ef',
-    orange: '#ff7614',
-    'orange-deep': '#e0620a',
-    'orange-tint': '#fff0e3',
+    orange: '#7bc9ed',
+    'orange-deep': '#2f86b4',
+    'orange-tint': '#e7f5fc',
     'button-off': '#e4ded2',
     'track-0': '#d2d9e7',
     'track-1': '#9eaccb',

@@ -117,7 +117,9 @@ just don't change the request/response logic, amounts, statuses or SQL.
   checks they agree.
   - Buttons, including "Send", use navy (the `Button` default or `bg-navy`).
     No lighter blues on buttons (fix list Sept 2026, 3.1).
-  - Orange (`--color-orange`) means a targeted home and nothing else.
+  - The accent (`--color-orange`, light blue #7bc9ed since 7 Dec 2026, name
+    kept) means a targeted home and nothing else. Use `--color-orange-deep`
+    for its edges and any large text; the light blue is too pale for small text.
 - **Fonts and shape:** headings use `var(--font-display)` and
   `var(--heading-weight)`; corners use `calc(<n>px * var(--round))`.
 - **Components:** prefer the shadcn/ui primitives already in `components/ui`
