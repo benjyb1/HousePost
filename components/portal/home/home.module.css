@@ -443,10 +443,6 @@
   color: var(--color-ink-2);
   margin: 4px 0 0;
 }
-.gActs {
-  display: flex;
-  gap: 14px;
-}
 .rows {
   list-style: none;
   margin: 0;
@@ -687,8 +683,13 @@
   margin-top: 10px;
   align-items: center;
 }
-.meter i {
+.meter i,
+.meter button {
   display: block;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
   width: 32px;
   height: 22px;
   border-radius: calc(2px * var(--round));
@@ -699,10 +700,16 @@
   background: var(--color-oat-deep);
   box-shadow: none;
 }
-.meter i.pick {
+.meter button.pick {
   background: var(--color-orange);
   box-shadow: none;
-  transform: translateY(-2px);
+  cursor: pointer;
+}
+.meter button.pick:hover,
+.meter button.pick:focus-visible {
+  background: var(--color-orange-deep);
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
 }
 .meter .extra {
   font-size: 13px;

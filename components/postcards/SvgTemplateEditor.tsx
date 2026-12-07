@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
+import { useRouter } from 'next/navigation'
 import { ArrowLeft, Check, RotateCcw, Upload, ExternalLink, Undo2, Redo2, ImagePlus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { newDesignPath, newDesignStamp } from '@/lib/utils/design-files'
@@ -30,6 +31,7 @@ import {
   TEMPLATE_BACK_FIELDS,
   CARD_W,
   CARD_H,
+  mainTextColour,
   type TemplateValues,
 } from './svg-templates'
 
@@ -189,6 +191,7 @@ export function SvgTemplateEditor({
   const addBack = onAddBack ?? onUseUpload
   const guard = guardProp ?? ((fn: () => void) => fn())
   const supabase = createClient()
+  const router = useRouter()
   const [userId, setUserId] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const history = useHistory<EditorState | null>(null)
@@ -248,6 +251,11 @@ export function SvgTemplateEditor({
   }, [resume])
 
   const template = selectedId ? getTemplate(selectedId) : undefined
+  // The text colour shown in the picker: the one chosen, or the template's own.
+  const textColour = useMemo(
+    () => (values?.ink ? values.ink : template && values ? mainTextColour(template.render, { ...values, ink: undefined }) : '#0f172a'),
+    [template, values]
+  )
 
   // ⌘Z / Ctrl+Z undo, with Shift for redo, while a template is open.
   useEffect(() => {
@@ -474,6 +482,8 @@ export function SvgTemplateEditor({
       }
 
       toast.success('Front and back saved from your template')
+      // Home shows the card being sent: drop the remembered copy of it.
+      router.refresh()
       setConfirmFrontUrl(frontUrl)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to save design')
@@ -755,24 +765,56 @@ export function SvgTemplateEditor({
                   </div>
                 ))}
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="field-accent">Accent colour</Label>
-                  <div className="flex items-center gap-3">
-                    <input
-                      id="field-accent"
-                      type="color"
-                      value={values.accent}
-                      onFocus={() => setSide('front')}
-                      onChange={(e) => edit('accent', e.target.value)}
-                      className="h-10 w-14 cursor-pointer rounded-md border border-line-2 bg-paper-hi p-1"
-                      aria-label="Accent colour"
-                    />
-                    <Input
-                      value={values.accent}
-                      onFocus={() => setSide('front')}
-                      onChange={(e) => edit('accent', e.target.value)}
-                      className="max-w-[10rem] font-mono"
-                    />
+                {/* Accent and text colour, side by side where there's room. */}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="field-accent">Accent colour</Label>
+                    <div className="flex items-center gap-3">
+                      <input
+                        id="field-accent"
+                        type="color"
+                        value={values.accent}
+                        onFocus={() => setSide('front')}
+                        onChange={(e) => edit('accent', e.target.value)}
+                        className="h-10 w-14 cursor-pointer rounded-md border border-line-2 bg-paper-hi p-1"
+                        aria-label="Accent colour"
+                      />
+                      <Input
+                        value={values.accent}
+                        onFocus={() => setSide('front')}
+                        onChange={(e) => edit('accent', e.target.value)}
+                        className="max-w-[10rem] font-mono"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="field-ink">Text colour</Label>
+                    <div className="flex items-center gap-3">
+                      <input
+                        id="field-ink"
+                        type="color"
+                        value={textColour}
+                        onFocus={() => setSide('front')}
+                        onChange={(e) => edit('ink', e.target.value)}
+                        className="h-10 w-14 cursor-pointer rounded-md border border-line-2 bg-paper-hi p-1"
+                        aria-label="Text colour"
+                      />
+                      <Input
+                        value={textColour}
+                        onFocus={() => setSide('front')}
+                        onChange={(e) => edit('ink', e.target.value)}
+                        className="max-w-[10rem] font-mono"
+                      />
+                      {values.ink && (
+                        <button
+                          type="button"
+                          onClick={() => edit('ink', '')}
+                          className="text-[13px] font-semibold text-navy-ink underline underline-offset-4"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>

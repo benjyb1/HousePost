@@ -7,6 +7,7 @@ import { SiteFooter } from '@/components/layout/SiteFooter'
 import { IdleLogout } from '@/components/portal/IdleLogout'
 import { LeaveGuardProvider } from '@/components/layout/LeaveGuardProvider'
 import { AppBar } from '@/components/portal/AppBar'
+import { QuickTabs } from '@/components/portal/QuickTabs'
 
 function initialsFrom(name: string | null | undefined, email: string | null | undefined) {
   const source = (name ?? '').trim() || (email ?? '').split('@')[0]
@@ -32,6 +33,8 @@ export default async function PortalLayout({ children }: { children: React.React
     <div className="flex min-h-screen flex-col bg-paper text-ink">
       {/* Auto sign-out after 30 minutes of inactivity (feature 6.2). */}
       <IdleLogout />
+      {/* Instant tab switching: pages kept in memory and fetched ahead. */}
+      <QuickTabs />
       {/* Portal-wide unsaved-changes guard: covers the top bar (Sign out, nav
           links), the browser Back button and tab close/reload. It only acts
           while a page reports unsaved edits. */}

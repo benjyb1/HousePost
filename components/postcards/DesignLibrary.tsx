@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, useCallback, useRef } from 'react'
+import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 import { Check, Trash2, LayoutTemplate, Upload as UploadIcon, Loader2, Pencil } from 'lucide-react'
@@ -18,8 +19,9 @@ import chrome from '@/components/portal/page-chrome.module.css'
  * PATCH /api/settings route. It never changes how those pointers are read.
  *
  * The API already folds older duplicate rows (same files, different `?v=`)
- * into one entry. The design in use can't be deleted; everything else can,
- * after a small inline confirm.
+ * into one entry. Every design can be edited and deleted, after a small inline
+ * confirm. Deleting the one in use also clears it as the card being sent (cards
+ * already scheduled print from their own copy, so they are not affected).
  */
 
 type SavedDesign = {
@@ -92,6 +94,7 @@ function Thumb({ url, source }: { url: string; source: SavedDesign['source'] }) 
 export function DesignLibrary({
   onGoToUpload,
   onEditTemplate,
+  onEditUpload,
 }: {
   onGoToUpload?: () => void
   /**
@@ -100,7 +103,10 @@ export function DesignLibrary({
    * `source: 'template'` rows.
    */
   onEditTemplate?: (design: SavedDesign) => void
+  /** Reopen a saved UPLOAD in the uploader, on its own front and back. */
+  onEditUpload?: (design: SavedDesign) => void
 }) {
+  const router = useRouter()
   const [designs, setDesigns] = useState<SavedDesign[]>([])
   const [activeFront, setActiveFront] = useState<string | null>(null)
   const [activeBack, setActiveBack] = useState<string | null>(null)
@@ -190,6 +196,8 @@ export function DesignLibrary({
       setActiveFront(selected.front_url)
       if (selected.back_url) setActiveBack(selected.back_url)
       toast.success('Active postcard updated')
+      // Home shows the card being sent: drop the remembered copy of it.
+      router.refresh()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not change your active design')
     } finally {
@@ -199,7 +207,24 @@ export function DesignLibrary({
 
   async function remove(id: string) {
     setDeletingId(id)
+    const target = designs.find((d) => d.id === id)
+    const wasInUse = target ? inUse(target) : false
     try {
+      // The card being sent: stop sending it first (the library won't delete
+      // a design in use). Its own back goes too; a front-only design leaves
+      // whatever back was set. Scheduled cards print from their own copy.
+      if (target && wasInUse) {
+        const clear: Record<string, null> = { postcard_design_url: null }
+        if (target.back_url) clear.postcard_design_back_url = null
+        const off = await fetch('/api/settings', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(clear),
+        })
+        if (!off.ok) throw new Error('Could not delete that design. Please try again.')
+        setActiveFront(null)
+        if (target.back_url) setActiveBack(null)
+      }
       const res = await fetch(`/api/postcards/designs?id=${encodeURIComponent(id)}`, { method: 'DELETE' })
       if (!res.ok) {
         const { error } = await res.json().catch(() => ({ error: null }))
@@ -212,7 +237,8 @@ export function DesignLibrary({
         const next = remaining.find((d) => isDesignInUse(d, activeFront, activeBack)) ?? remaining[0]
         setSelectedId(next?.id ?? null)
       }
-      toast.success('Design deleted')
+      toast.success(wasInUse ? 'Design deleted. Pick another to send before your next cards.' : 'Design deleted')
+      router.refresh()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not delete that design. Please try again.')
     } finally {
@@ -254,7 +280,7 @@ export function DesignLibrary({
           {designs.map((d) => {
             const active = inUse(d)
             const isSel = d.id === selectedId
-            const canEdit = Boolean(onEditTemplate) && d.source === 'template'
+            const canEdit = d.source === 'template' ? Boolean(onEditTemplate) : Boolean(onEditUpload)
             const confirming = confirmingId === d.id
             const deleting = deletingId === d.id
             return (
@@ -289,8 +315,7 @@ export function DesignLibrary({
                     </span>
                   </button>
 
-                  {(canEdit || !active) && (
-                    <div className="border-t border-line px-1.5">
+                  <div className="border-t border-line px-1.5">
                       {confirming ? (
                         <div
                           className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-1 py-2"
@@ -298,7 +323,9 @@ export function DesignLibrary({
                             if (e.key === 'Escape' && !deleting) cancelDelete(d.id)
                           }}
                         >
-                          <span className="text-[13px] font-semibold text-ink">Delete this design?</span>
+                          <span className="text-[13px] font-semibold text-ink">
+                            {active ? 'Delete it? It’s the card we send.' : 'Delete this design?'}
+                          </span>
                           <span className="flex items-center gap-1">
                             <button
                               type="button"
@@ -325,7 +352,7 @@ export function DesignLibrary({
                           {canEdit ? (
                             <button
                               type="button"
-                              onClick={() => onEditTemplate?.(d)}
+                              onClick={() => (d.source === 'template' ? onEditTemplate?.(d) : onEditUpload?.(d))}
                               aria-label={`Edit ${d.label}`}
                               className="relative inline-flex items-center gap-1.5 rounded-[3px] px-2 py-2 text-[13px] font-semibold after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] text-navy-ink transition-colors hover:bg-linen focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
                             >
@@ -335,8 +362,7 @@ export function DesignLibrary({
                           ) : (
                             <span />
                           )}
-                          {!active && (
-                            <button
+                          <button
                               ref={(el) => {
                                 if (el) deleteButtons.current.set(d.id, el)
                                 else deleteButtons.current.delete(d.id)
@@ -349,11 +375,9 @@ export function DesignLibrary({
                               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                               Delete
                             </button>
-                          )}
                         </div>
                       )}
                     </div>
-                  )}
                 </div>
               </li>
             )
@@ -390,7 +414,7 @@ export function DesignLibrary({
             <p className="flex items-start gap-2 text-sm leading-normal text-ink">
               <Check className="mt-0.5 h-4 w-4 shrink-0 text-navy" strokeWidth={2.5} aria-hidden="true" />
               <span>
-                This is the card being sent. To delete it, set another design as active first.
+                This is the card being sent.
               </span>
             </p>
           ) : (

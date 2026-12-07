@@ -60,6 +60,8 @@ export default function PostcardDesignPage() {
   // Which side the uploader opens on. "Add a back design" from the template
   // editor lands straight on the Back tab instead of the Front one.
   const [uploadSide, setUploadSide] = useState<'front' | 'back'>('front')
+  // A saved upload reopened from the library's "Edit" (null: the card being sent).
+  const [uploadStart, setUploadStart] = useState<{ front: string; back: string | null } | null>(null)
   // The template editor and the uploader report unsaved work straight to the
   // portal-wide guard, which asks before we leave it behind (page back, sidebar,
   // browser Back, Sign-out).
@@ -71,7 +73,15 @@ export default function PostcardDesignPage() {
   const supabase = createClient()
 
   function goToUpload(side: 'front' | 'back' = 'front') {
+    setUploadStart(null)
     setUploadSide(side)
+    setOption('upload')
+  }
+
+  // The library's "Edit" on a saved upload: open the uploader on its own files.
+  function handleEditUpload(design: { front_url: string; back_url: string | null }) {
+    setUploadStart({ front: design.front_url, back: design.back_url })
+    setUploadSide('front')
     setOption('upload')
   }
 
@@ -126,6 +136,7 @@ export default function PostcardDesignPage() {
             <DesignLibrary
               onGoToUpload={() => goToUpload('front')}
               onEditTemplate={handleEditTemplate}
+              onEditUpload={handleEditUpload}
             />
           </>
         ) : (
@@ -157,6 +168,8 @@ export default function PostcardDesignPage() {
             )}
             {option === 'upload' && (
               <UploadCustomDesign
+                key={uploadStart ? uploadStart.front : 'active'}
+                start={uploadStart}
                 initialSide={uploadSide}
                 onBackToOptions={() => guard(() => setOption(null))}
                 onDirtyChange={setDirty}

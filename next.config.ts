@@ -24,6 +24,11 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: {
+    // Keep pages you've seen in memory for five minutes, so moving between
+    // Home, Designs, Tracking and Account is instant. components/portal/QuickTabs
+    // refreshes a remembered page once it's over a minute old, and anything you
+    // change calls router.refresh(), which clears them.
+    staleTimes: { dynamic: 300, static: 300 },
     serverActions: {
       bodySizeLimit: '10mb',
     },

@@ -16,6 +16,12 @@ export interface TemplateValues {
   areaServed: string
   /** Accent colour as `#rrggbb`. */
   accent: string
+  /**
+   * Text colour as `#rrggbb`. Optional: left out, the template's own text
+   * colours are used, which is how every design saved before Dec 2026 looks.
+   * See ink.ts for how it is applied.
+   */
+  ink?: string
   /** Back-of-card headline, e.g. "Just moved in?". */
   backHeadline: string
   /** Back-of-card body message — wraps to a few lines. */
@@ -26,7 +32,7 @@ export interface TemplateValues {
 
 /** One editable field, used to build the form generically. */
 export interface TemplateFieldDef {
-  key: keyof Omit<TemplateValues, 'accent'>
+  key: keyof Omit<TemplateValues, 'accent' | 'ink'>
   label: string
   placeholder: string
   /** Soft character guide shown under the input (text still auto-shrinks). */
